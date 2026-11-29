@@ -68,10 +68,10 @@
             {% endif %}
           </section>
         {% endif %}
-        {% if order.status in ["paid", "deposit_received"] %}
-          <p class="pill paid">{{ "Предоплата получена" if order.status == "deposit_received" else "Оплачен" }}</p>
-          {% if order.status == 'deposit_received' and order.balance_kopecks %}<p>Остаток {{ '%.2f'|format(order.balance_kopecks / 100) }} ₽</p>{% endif %}
-          {% if not order.fulfilled and can_fulfill %}
+        {% if payment_ready %}
+          <p class="pill paid">{{ "Оплачен" if order.status == "paid" else "Предоплата получена" }}</p>
+          {% if order.status != 'paid' and order.balance_kopecks %}<p>Остаток {{ '%.2f'|format(order.balance_kopecks / 100) }} ₽</p>{% endif %}
+          {% if not order.fulfilled and not order.refunded_kopecks %}
           <form action="/merchant/orders/{{ order.id }}/fulfill" method="post">
             <input type="hidden" name="token" value="{{ csrf }}"><button>Отметить исполненным</button>
           </form>

@@ -84,6 +84,9 @@ class Gateway:
     def get(self, external_id):
         return self.payments[external_id].model_copy(update={"status": self.status})
 
+    def list_refunds(self, _payment_id):
+        return []
+
 
 def test_cancelled_later_part_retries_same_amount(tmp_path):
     settings = Settings(str(tmp_path / "retry.sqlite3"), ORIGIN, mode="live", setup_key=SETUP)

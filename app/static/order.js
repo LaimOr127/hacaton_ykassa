@@ -7,6 +7,7 @@ const client = new Intl.NumberFormat("ru-RU", {style: "currency", currency: "RUB
 const money = (kopecks) => client.format(kopecks / 100);
 let order = null;
 let attempt = null;
+let reconciling = false;
 let busy = false;
 let polling = false;
 let timer;
@@ -33,6 +34,7 @@ function showNotice(message = "") {
 }
 
 function describePayment() {
+  if (reconciling) return "Заказ обновляется. Проверяем актуальную попытку оплаты.";
   if (!attempt) return lastDelta || (order?.payable_kopecks
     ? "Проверьте состав и сумму перед подтверждением."
     : "Добавьте позиции, чтобы перейти к оплате.");
@@ -122,7 +124,7 @@ function render() {
   const selection = paymentSelection();
   const continuation = plan && plan.paid_parts < plan.parts && finishedAttempt.has(attempt?.status);
   const canPay = Boolean(order?.payable_kopecks && (!locked || continuation || selection.balance_payment)
-    && !review && !order.refunded_kopecks);
+    && !review && !order.refunded_kopecks && !reconciling);
   const kind = byId("payment-kind");
   if (kind) {
     byId("payment-choice").hidden = !canPay || Boolean(plan) || selection.balance_payment;
@@ -154,11 +156,12 @@ function render() {
   if (byId("copy-invoice").hidden) byId("payment-action-status").textContent = "";
   if (attempt?.confirmation_url) byId("checkout").href = attempt.confirmation_url;
   else byId("checkout").removeAttribute("href");
-  byId("check-payment").hidden = !["creating", "pending", "unknown"].includes(attempt?.status) && review?.status !== "pending";
+  byId("check-payment").hidden = !reconciling && !["creating", "pending", "unknown"].includes(attempt?.status)
+    && review?.status !== "pending";
   byId("check-payment").disabled = polling || busy;
   byId("simulate").hidden = !simulated || attempt?.status !== "pending";
   byId("simulate").disabled = busy;
-  byId("new-order").hidden = !settled.has(order?.status);
+  byId("new-order").hidden = !settled.has(order?.status) && !order?.refunded_kopecks;
   byId("new-order").disabled = busy;
   const documents = byId("payment-documents");
   if (documents) documents.hidden = !settled.has(order?.status) && !plan?.paid_parts;
@@ -172,17 +175,39 @@ function addMessage(role, text) {
   byId("messages").scrollTop = byId("messages").scrollHeight;
 }
 
-async function refreshOrder() {
-  order = await request(`${api}/${order.id}`);
-  if (order.payment_attempt_id) {
-    attempt = await request(`${api}/${order.id}/payment-attempts/${order.payment_attempt_id}`);
-    if (finishedAttempt.has(attempt.status)) order = await request(`${api}/${order.id}`);
-  } else attempt = null;
+async function refreshOrder(knownAttempt = null) {
+  const orderId = order.id;
+  let current = await request(`${api}/${orderId}`);
+  let fetchedAttempt = null;
+  try {
+    for (let round = 0; round < 3 && current.payment_attempt_id; round += 1) {
+      const attemptId = current.payment_attempt_id;
+      const responseIsCurrent = knownAttempt?.id === attemptId && current.status === "payment_pending"
+        && (!knownAttempt.part_number || knownAttempt.part_number > (current.checkout?.paid_parts ?? 0));
+      const candidate = responseIsCurrent
+        ? knownAttempt : await request(`${api}/${orderId}/payment-attempts/${attemptId}`);
+      if (!finishedAttempt.has(candidate.status)) {
+        fetchedAttempt = candidate;
+        break;
+      }
+      const latest = await request(`${api}/${orderId}`);
+      if (latest.payment_attempt_id === attemptId) {
+        fetchedAttempt = candidate;
+        current = latest;
+        break;
+      }
+      current = latest;
+    }
+  } finally {
+    order = current;
+    attempt = fetchedAttempt;
+    reconciling = Boolean(current.payment_attempt_id && !fetchedAttempt);
+  }
 }
 
 function schedule() {
   clearTimeout(timer);
-  if (["creating", "pending"].includes(attempt?.status) || order?.seller_review?.status === "pending") {
+  if (reconciling || ["creating", "pending"].includes(attempt?.status) || order?.seller_review?.status === "pending") {
     timer = setTimeout(refreshPayment, 7000);
   }
 }
@@ -195,7 +220,8 @@ async function run(action) {
   try {
     await action();
   } catch (error) {
-    if (["stale_version", "order_locked", "payment_in_progress", "seller_review_required", "checkout_changed"].includes(error?.code) && order) {
+    if (["stale_version", "order_locked", "payment_in_progress", "seller_review_required",
+      "checkout_changed", "order_not_payable", "payment_refunded"].includes(error?.code) && order) {
       try { await refreshOrder(); } catch { /* Сохранённый заказ можно открыть повторно. */ }
     }
     showNotice(error?.code ? error.message : "Связь прервалась. Повторите действие.");
@@ -261,11 +287,11 @@ byId("sample")?.addEventListener("click", () => {
 byId("pay").addEventListener("click", () => run(async () => {
   const body = JSON.stringify({order_version: order.version, ...paymentSelection()});
   if (payKey?.body !== body) payKey = {body, id: crypto.randomUUID()};
-  attempt = await request(`${api}/${order.id}/payment-attempts`, {
+  const created = await request(`${api}/${order.id}/payment-attempts`, {
     method: "POST", headers: {"Idempotency-Key": payKey.id}, body,
   });
+  await refreshOrder(created);
   payKey = undefined;
-  order = await request(`${api}/${order.id}`);
 }));
 
 for (const id of ["payment-kind", "payment-parts", "payment-tip"]) byId(id)?.addEventListener("change", render);
@@ -376,7 +402,7 @@ byId("payment-documents")?.addEventListener("toggle", event => {
 
 byId("check-payment").addEventListener("click", refreshPayment);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && ["creating", "pending", "unknown"].includes(attempt?.status)) refreshPayment();
+  if (!document.hidden && (reconciling || ["creating", "pending", "unknown"].includes(attempt?.status))) refreshPayment();
 });
 byId("simulate").addEventListener("click", () => run(async () => {
   await request(`/demo/orders/${order.id}/payment-attempts/${attempt.id}/approve`, {
@@ -387,6 +413,7 @@ byId("simulate").addEventListener("click", () => run(async () => {
 byId("new-order").addEventListener("click", () => run(async () => {
   await newOrder();
   attempt = null;
+  reconciling = false;
   lastDelta = "";
   lastMessage = undefined;
   payKey = undefined;

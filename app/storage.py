@@ -219,8 +219,9 @@ class Store:
             await anyio.sleep(60)
             try:
                 await anyio.to_thread.run_sync(self.prune_sessions)
-            except StoreBusy as error:
-                record_failure("", "storage", "expire_sessions", "storage_busy", error)
+            except Exception as error:
+                code = "storage_busy" if isinstance(error, StoreBusy) else "session_cleanup"
+                record_failure("", "storage", "expire_sessions", code, error)
 
     def prune_sessions(self):
         now = int(time.time())

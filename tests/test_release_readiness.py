@@ -1,5 +1,7 @@
 import json
+import sqlite3
 import time
+from contextlib import contextmanager
 from uuid import uuid4
 
 import anyio
@@ -8,14 +10,15 @@ import pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 
-from app.agent import DemoAgent, ModelAgent, ModelConnection
+from app.agent import DemoAgent, ModelAgent, ModelConnection, ModelNotSent
 from app.catalog import Catalog
-from app.gateway import McpPool, Payment, Refund, provider_amount
+from app.gateway import InvalidPaymentResponse, McpPool, Payment, Refund, provider_amount
 from app.mail import smtp_connection
 from app.main import create_app
 from app.merchants import CLEANING_CSV, price_list
 from app.settings import Settings
-from app.storage import Store
+from app.storage import Store, StoreBusy
+from test_checkout import START, message, storefront
 from test_merchants import ORIGIN, OWNER, SETUP, cleaning_order, confirm, form_token, publish, register
 
 
@@ -23,7 +26,7 @@ class Gateway:
     def __init__(self):
         self.payments = {}
         self.paid = set()
-        self.returned = False
+        self.refund_status = ""
 
     def create(self, amount, attempt_id):
         payment = Payment(
@@ -38,9 +41,9 @@ class Gateway:
         return payment.model_copy(update={"status": "succeeded"}) if external_id in self.paid else payment
 
     def list_refunds(self, payment_id):
-        if not self.returned:
+        if not self.refund_status:
             return []
-        return [Refund(id="fixture-refund", payment_id=payment_id, status="succeeded",
+        return [Refund(id="fixture-refund", payment_id=payment_id, status=self.refund_status,
                        amount=self.payments[payment_id].amount)]
 
 
@@ -90,7 +93,7 @@ def test_merchant_checks_pending_and_refund_blocks_fulfillment(tmp_path):
         data, origin = {"token": seller}, {"Origin": ORIGIN}
         assert client.post(merchant_url + "/payment-review", data=data, headers=origin).status_code == 200
         assert client.get(url, headers=headers).json()["status"] == "deposit_received"
-        gateway.returned = True
+        gateway.refund_status = "succeeded"
         response = client.post(merchant_url + "/fulfill", data=data, headers=origin)
         assert response.status_code == 409
         card = client.get(url, headers=headers).json()
@@ -269,3 +272,177 @@ def test_smtp_587_negotiates_tls_before_auth(tmp_path, monkeypatch):
     with smtp_connection(settings):
         steps.append("ready")
     assert steps == ["tls", "login", "ready"]
+
+
+
+@pytest.mark.parametrize("provider_down", [False, True])
+def test_message_cleanup_cannot_mask_the_result(tmp_path, monkeypatch, provider_down):
+    class Agent(DemoAgent):
+        def propose(self, *args):
+            if provider_down:
+                raise ModelNotSent("Нет подключения.")
+            return super().propose(*args)
+
+    settings = settings_for(tmp_path)
+    with TestClient(create_app(settings, agent=Agent()), base_url=ORIGIN) as client:
+        headers, order = storefront(client)
+        transaction = Store.transaction
+        writes = 0
+
+        @contextmanager
+        def busy_on_cleanup(store):
+            nonlocal writes
+            writes += 1
+            if writes >= (2 if provider_down else 3):
+                raise StoreBusy()
+            with transaction(store) as db:
+                yield db
+
+        monkeypatch.setattr(Store, "transaction", busy_on_cleanup)
+        result = message(client, headers, order, START)
+        assert writes == 2
+        if provider_down:
+            assert result.status_code == 503
+            assert result.json()["code"] == "agent_unavailable"
+        else:
+            assert result.status_code == 200
+            assert result.json()["order"]["total_kopecks"] == 725_000
+
+
+def test_session_cleanup_retries_after_database_error(tmp_path, monkeypatch, caplog):
+    store = Store(str(tmp_path / "cleanup.sqlite3"), "simulated")
+    calls = 0
+
+    async def verify():
+        retried = anyio.Event()
+
+        def flaky_prune():
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise sqlite3.OperationalError("fixture I/O failure")
+            anyio.from_thread.run_sync(retried.set)
+
+        async def fast_cleanup_interval(_delay):
+            await anyio.lowlevel.checkpoint()
+
+        monkeypatch.setattr(store, "prune_sessions", flaky_prune)
+        monkeypatch.setattr("app.storage.anyio.sleep", fast_cleanup_interval)
+        with anyio.fail_after(3):
+            async with anyio.create_task_group() as tasks:
+                tasks.start_soon(store.expire_sessions)
+                await retried.wait()
+                tasks.cancel_scope.cancel()
+
+    anyio.run(verify)
+    assert calls >= 2
+    assert '"code": "session_cleanup"' in caplog.text
+    assert "fixture I/O failure" not in caplog.text
+
+
+def test_health_check_has_capacity_when_request_pool_is_full(tmp_path):
+    app = create_app(settings_for(tmp_path))
+
+    async def verify():
+        async with app.router.lifespan_context(app), httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url=ORIGIN,
+        ) as client:
+            limiter = anyio.to_thread.current_default_thread_limiter()
+            old_capacity = limiter.total_tokens
+            limiter.total_tokens = 1
+            try:
+                with anyio.fail_after(3):
+                    async with limiter:
+                        response = await client.get("/healthz")
+                assert response.status_code == 200 and response.json() == {"status": "ok"}
+            finally:
+                limiter.total_tokens = old_capacity
+
+    anyio.run(verify)
+
+
+
+@pytest.mark.parametrize("split", [False, True])
+def test_recheck_refunds_before_creating_a_follow_up_payment(tmp_path, split):
+    settings = settings_for(tmp_path, "live")
+    gateway = Gateway()
+    with TestClient(create_app(settings, agent=DemoAgent(), gateway=gateway), base_url=ORIGIN) as client:
+        seller = register(client)
+        assert publish(client, seller).status_code == 200
+        if split:
+            assert client.post("/merchant/checkout-settings", data={"token": seller, "split_payments": "on"},
+                               headers={"Origin": ORIGIN}).status_code == 200
+        headers, order, url = cleaning_order(client)
+        endpoint = url + "/payment-attempts"
+        first_body = {"order_version": order["version"], "parts": 2 if split else 1}
+        initial = client.post(endpoint, headers={**headers, "Idempotency-Key": str(uuid4())}, json=first_body)
+        assert initial.status_code == 201
+        gateway.paid.add(initial.json()["id"])
+        assert client.get(initial.headers["Location"], headers=headers).json()["status"] == "succeeded"
+        follow_up = {**first_body, "part_number": 2} if split else {**first_body, "balance_payment": True}
+        retry_headers = {**headers, "Idempotency-Key": str(uuid4())}
+        gateway.refund_status = "pending"
+        blocked = client.post(endpoint, headers=retry_headers, json=follow_up)
+        assert blocked.status_code == 409 and blocked.json()["code"] == "refund_pending"
+        gateway.refund_status = "succeeded"
+        blocked = client.post(endpoint, headers=retry_headers, json=follow_up)
+        assert blocked.status_code == 409 and blocked.json()["code"] == "payment_refunded"
+        assert len(gateway.payments) == 1
+        current = client.get(url, headers=headers).json()
+        assert current["refunded_kopecks"] == initial.json()["amount_kopecks"]
+        assert current["status"] == ("payment_pending" if split else "deposit_received")
+
+
+def test_can_fulfill_while_balance_payment_is_pending(tmp_path):
+    settings = settings_for(tmp_path, "live")
+    gateway = Gateway()
+    with TestClient(create_app(settings, agent=DemoAgent(), gateway=gateway), base_url=ORIGIN) as client:
+        seller = register(client)
+        assert publish(client, seller).status_code == 200
+        headers, order, url = cleaning_order(client)
+        gateway_response = confirm(client, headers, order, url)
+        gateway.paid.add(gateway_response.json()["id"])
+        assert client.get(gateway_response.headers["Location"], headers=headers).json()["status"] == "succeeded"
+        balance = client.post(url + "/payment-attempts", headers={**headers, "Idempotency-Key": str(uuid4())},
+                              json={"order_version": order["version"], "balance_payment": True})
+        assert balance.status_code == 201
+        card_url = "/merchant/orders/" + order["id"]
+        assert "Отметить исполненным" in client.get(card_url).text
+        done = client.post(card_url + "/fulfill", data={"token": seller}, headers={"Origin": ORIGIN},
+                           follow_redirects=False)
+        assert done.status_code == 303
+        current = client.get(url, headers=headers).json()
+        assert current["fulfilled"] and current["status"] == "payment_pending"
+
+
+@pytest.mark.parametrize("merchant_review", [False, True])
+def test_known_payment_recovers_after_invalid_status_response(tmp_path, monkeypatch, merchant_review):
+    monkeypatch.setattr("app.payments.RECONCILE_INTERVAL", 60)
+    settings = settings_for(tmp_path, "live")
+    gateway = Gateway()
+    with TestClient(create_app(settings, agent=DemoAgent(), gateway=gateway), base_url=ORIGIN) as client:
+        seller = register(client)
+        assert publish(client, seller).status_code == 200
+        headers, order, url = cleaning_order(client)
+        response = confirm(client, headers, order, url)
+        attempt_id = response.json()["id"]
+        location = response.headers["Location"]
+
+        def invalid(_identifier):
+            raise InvalidPaymentResponse()
+
+        read = gateway.get
+        monkeypatch.setattr(gateway, "get", invalid)
+        assert client.get(location, headers=headers).json()["status"] == "unknown"
+        monkeypatch.setattr(gateway, "get", read)
+        gateway.paid.add(attempt_id)
+        gateway.payments[attempt_id] = gateway.payments[attempt_id].model_copy(update={"description": None})
+        if merchant_review:
+            verified = client.post("/merchant/orders/" + order["id"] + "/payment-review",
+                                   data={"token": seller}, headers={"Origin": ORIGIN}, follow_redirects=False)
+            assert verified.status_code == 303
+        else:
+            with Store(settings.db_path, "live").transaction() as db:
+                db.execute("UPDATE attempts SET next_check = 0 WHERE id = ?", (attempt_id,))
+            assert client.get(location, headers=headers).json()["status"] == "succeeded"
+        assert client.get(url, headers=headers).json()["status"] == "deposit_received"

@@ -46,7 +46,10 @@ class Payments:
         self.catalog_for = catalog_for
         self.gateway_for = gateway_for
 
-    def reserve(self, session, order_id, key, version, kind, allow_invoice, parts, tip_percent, part_number, balance_payment):
+    def reserve(
+        self, session, order_id, key, version, kind, allow_invoice, parts, tip_percent, part_number, balance_payment,
+        *, checked_attempt_id=None,
+    ):
         with self.store.transaction() as db:
             order = lookup_order(db, session, order_id)
             old = db.execute(
@@ -60,7 +63,7 @@ class Payments:
                     != (parts, tip_percent, part_number)
                 ):
                     raise OrderError(409, "idempotency_conflict", "Ключ оплаты уже использован.")
-                return old, None
+                return old, None, None
             check_version(order, version)
             if db.execute(
                 """SELECT 1 FROM payment_refunds r JOIN attempts a ON a.id = r.attempt_id
@@ -102,7 +105,7 @@ class Payments:
                     raise OrderError(409, "order_not_payable", "Некоторые позиции больше недоступны.")
                 try:
                     if quote_for(db, order, catalog, quantities):
-                        return None, None
+                        return None, None, None
                 except ValueError as error:
                     raise OrderError(409, "order_not_payable", str(error)) from error
             if snapshot["payable_kopecks"] <= 0:
@@ -112,6 +115,11 @@ class Payments:
             gateway = self.gateway_for(session["merchant"], db)
             if gateway is None:
                 raise OrderError(503, "payment_unavailable", "Продавец ещё не подключил оплату.")
+            if self.store.mode == "live" and (balance_payment or (plan and plan["paid_parts"])):
+                if checked_attempt_id is None:
+                    return None, None, order["attempt_id"]
+                if checked_attempt_id != order["attempt_id"]:
+                    raise OrderError(409, "checkout_changed", "Сверьте текущую долю и сумму оплаты.")
             if not plan and not balance_payment:
                 self.start_plan(db, session["merchant"], order_id, snapshot, kind, parts, tip_percent, part_number)
                 plan = checkout_plan(db, order_id)
@@ -130,7 +138,7 @@ class Payments:
                 "UPDATE orders SET state = 'payment_pending', agreed_version = ?, attempt_id = ? WHERE id = ?",
                 (version, attempt_id, order_id),
             )
-            return db.execute("SELECT * FROM attempts WHERE id = ?", (attempt_id,)).fetchone(), gateway
+            return db.execute("SELECT * FROM attempts WHERE id = ?", (attempt_id,)).fetchone(), gateway, None
 
     @staticmethod
     def start_plan(db, merchant, order_id, snapshot, kind, parts, tip_percent, part_number):
@@ -156,9 +164,17 @@ class Payments:
         self, session, order_id, key, version, kind="payment", *,
         allow_invoice=False, parts=1, tip_percent=0, part_number=1, balance_payment=False,
     ):
-        attempt, gateway = self.reserve(
+        attempt, gateway, check_attempt_id = self.reserve(
             session, order_id, key, version, kind, allow_invoice, parts, tip_percent, part_number, balance_payment,
         )
+        if check_attempt_id:
+            refunds = self.refunds(session["merchant"], order_id, "")
+            if any(refund.status == "pending" for refund in refunds):
+                raise OrderError(409, "refund_pending", "Дождитесь результата возврата в ЮKassa.")
+            attempt, gateway, _ = self.reserve(
+                session, order_id, key, version, kind, allow_invoice, parts, tip_percent, part_number, balance_payment,
+                checked_attempt_id=check_attempt_id,
+            )
         if attempt is None:
             raise OrderError(409, "stale_version", "Цена изменилась. Подтвердите новый итог.", current_version=version + 1)
         if gateway is None:
@@ -294,9 +310,7 @@ class Payments:
         snapshot = json.loads(attempt["snapshot"])
         reference = payment_reference(attempt["id"])
         wrong_reference = payment.description is not None and payment.description != reference
-        unconfirmed_reference = verified and (
-            attempt["state"] == "unknown" or attempt["external_id"] is None
-        ) and payment.description != reference
+        unconfirmed_reference = verified and attempt["external_id"] is None and payment.description != reference
         invoice = attempt["kind"] == "invoice"
         invoice_expiry = None
         if invoice and payment.expires_at and payment.expires_at.tzinfo is not None:
@@ -455,7 +469,8 @@ class Payments:
             payment.id != external_id
             or payment.amount.currency != "RUB"
             or payment.kopecks != public_attempt(attempt)["amount_kopecks"]
-            or payment.description != payment_reference(attempt_id)
+            or ((payment.description is not None or attempt["external_id"] is None)
+                and payment.description != payment_reference(attempt_id))
         ):
             raise OrderError(409, "payment_mismatch", "Платёж не совпадает с номером попытки или суммой заказа.")
         self.record(attempt, payment, verified=True)
