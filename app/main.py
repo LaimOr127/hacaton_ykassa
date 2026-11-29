@@ -238,10 +238,15 @@ def create_app(settings: Settings | None = None, *, catalog: Catalog = COFFEE, a
             check_csrf(request, settings.origin, token, request.headers.get("X-CSRF-Token", ""))
         return {**dict(row), "auth_session_id": request.state.account["id"] if request.state.account else None}
 
-    @app.get("/healthz")
-    def health():
+    health_slots = anyio.CapacityLimiter(1)
+
+    def check_storage():
         with store.read() as db:
             db.execute("SELECT 1 FROM settings LIMIT 1").fetchone()
+
+    @app.get("/healthz")
+    async def health():
+        await anyio.to_thread.run_sync(check_storage, limiter=health_slots)
         return {"status": "ok"}
 
     @app.get("/")

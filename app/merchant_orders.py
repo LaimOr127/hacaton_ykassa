@@ -19,11 +19,20 @@ def mount_order_routes(router, merchants, templates, payments, manager, guard_fo
             raise OrderError(404, "order_not_found", "Заказ не найден.")
         return row
 
+    def ready_to_fulfill(state, attempt):
+        return state in {"paid", "deposit_received"} or (
+            state == "payment_pending" and attempt is not None and bool(attempt["balance_payment"])
+        )
+
+    def current_payment(db, attempt_id):
+        return db.execute(
+            "SELECT state, kind, external_id, created_at, balance_payment FROM attempts WHERE id = ?", (attempt_id,),
+        ).fetchone()
+
     def render_order(request, slug, token, order_id, *, refunds=None, error="", status=200):
         with store.read() as db:
             order = public_order(db, merchant_order(db, slug, order_id))
-            attempt = db.execute("SELECT state, kind, external_id, created_at FROM attempts WHERE id = ?",
-                                 (order["payment_attempt_id"],)).fetchone()
+            attempt = current_payment(db, order["payment_attempt_id"])
             transcript = seller_transcript(db, order_id)
             has_paid = db.execute("SELECT 1 FROM attempts WHERE order_id = ? AND state = 'succeeded'", (order_id,)).fetchone()
             features = checkout_flags(db, slug)
@@ -41,7 +50,7 @@ def mount_order_routes(router, merchants, templates, payments, manager, guard_fo
             "payment_attempt": attempt, "has_paid": bool(has_paid),
             "review_payment": attempt and settings.mode == "live" and (attempt["state"] in {"pending", "unknown"}
                                or (attempt["state"] == "creating" and attempt["created_at"] + 30 <= time.time())),
-            "can_fulfill": not order.get("refunded_kopecks"),
+            "payment_ready": ready_to_fulfill(order["status"], attempt),
         }, status_code=status)
 
     @router.get("/orders/{order_id}")
@@ -136,7 +145,7 @@ def mount_order_routes(router, merchants, templates, payments, manager, guard_fo
         location = f"/merchant/orders/{order_id}"
         with store.read() as db:
             order = merchant_order(db, slug, order_id)
-            if order["state"] not in {"paid", "deposit_received"}:
+            if not ready_to_fulfill(order["state"], current_payment(db, order["attempt_id"])):
                 raise OrderError(409, "order_not_paid", "Дождитесь оплаты или предоплаты.")
             if db.execute("SELECT 1 FROM fulfilled_orders WHERE order_id = ?", (order_id,)).fetchone():
                 return RedirectResponse(location, status_code=303)

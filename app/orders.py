@@ -1,4 +1,5 @@
 import json
+import sqlite3
 import time
 from uuid import uuid4
 
@@ -9,7 +10,7 @@ from .agent import ModelAgent, ModelFailure, ModelNotSent
 from .diagnostics import clear_failure, record_failure
 from .catalog import Catalog
 from .checkout import checkout_plan, public_plan
-from .storage import Store
+from .storage import Store, StoreBusy
 
 MESSAGE_LEASE_SECONDS = 30
 
@@ -221,6 +222,7 @@ class Orders:
 
         reserved = False
         not_sent = False
+        completed = False
 
         def reserve_quota():
             nonlocal reserved
@@ -284,7 +286,8 @@ class Orders:
                     "message_id": message_id, "outcome": outcome, "reply": reply, "order": public_order(db, row),
                 }
                 db.execute("UPDATE messages SET result = ? WHERE id = ?", (json.dumps(result), message_id))
-                return result
+            completed = True
+            return result
         except ModelNotSent as error:
             not_sent = True
             record_failure(session["merchant"], "llm", "message", "model_not_sent", error.__cause__)
@@ -297,10 +300,14 @@ class Orders:
             record_failure(session["merchant"], "llm", "message", "model_request_error", error)
             raise OrderError(503, "agent_unavailable", "Ответ пока недоступен. Повторите сообщение.") from error
         finally:
-            with self.store.transaction() as db:
-                if reserved and not_sent:
-                    db.execute("DELETE FROM model_calls WHERE call_id = ?", (lease,))
-                db.execute("DELETE FROM messages WHERE id = ? AND lease = ? AND result IS NULL", (message_id, lease))
+            if not completed:
+                try:
+                    with self.store.transaction() as db:
+                        if reserved and not_sent:
+                            db.execute("DELETE FROM model_calls WHERE call_id = ?", (lease,))
+                        db.execute("DELETE FROM messages WHERE id = ? AND lease = ? AND result IS NULL", (message_id, lease))
+                except (StoreBusy, sqlite3.Error) as error:
+                    record_failure(session["merchant"], "storage", "message_cleanup", "message_cleanup", error)
 
     @staticmethod
     def ensure_editable(row):

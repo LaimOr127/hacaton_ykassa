@@ -222,6 +222,8 @@ paths:
         При прямой оплате можно указать число долей и процент чаевых, если это
         разрешено магазином. Параметры фиксируются с первой попыткой. Номер
         очередной доли берётся из checkout.paid_parts + 1 в карточке заказа.
+        В режиме live перед новой долей и доплатой сервер проверяет возвраты в ЮKassa.
+        Ожидающий или подтверждённый возврат блокирует создание новой попытки.
         Для пустого заказа, нулевого платежа или уже завершённой оплаты
         возвращается 409 order_not_payable.
         Сервер проверяет актуальность цены и заказа. Если цены изменились, сервер
@@ -296,7 +298,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '503':
-          description: Продавец ещё не подключил оплату или сервер занят. Повторить с тем же Idempotency-Key и телом.
+          description: Оплата или проверка возвратов недоступна. Повторить с тем же Idempotency-Key и телом.
           headers:
             Retry-After: {$ref: '#/components/headers/RetryAfterStorage'}
           content:
@@ -564,7 +566,7 @@ components:
                 properties:
                   code:
                     type: string
-                    enum: [idempotency_conflict, request_in_progress, payment_in_progress, order_not_payable, order_locked, seller_review_required, invoice_unavailable, checkout_changed, checkout_option_unavailable]
+                    enum: [idempotency_conflict, request_in_progress, payment_in_progress, order_not_payable, order_locked, seller_review_required, invoice_unavailable, checkout_changed, checkout_option_unavailable, refund_pending, payment_refunded]
                   message: {type: string}
           examples:
             stale_version:
