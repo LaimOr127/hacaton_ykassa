@@ -10,29 +10,36 @@
   </head>
   <body data-mode="{{ mode }}" data-shop="{{ slug }}" data-order="{{ order.id if order else '' }}">
     <header class="masthead storefront-header">
-      <a href="/s/{{ slug }}" class="brand">{{ title }}</a>
-      {% if account_link %}<a href="/account">{{ "Мои заказы" if signed_in else "Войти" }}</a>{% endif %}
-      <a href="{{ merchant_url }}">Кабинет продавца</a>
+      <a href="/s/{{ slug }}" class="brand">Заказ из переписки</a>
       {% if mode == "simulated" %}<span class="mode">Симуляция оплаты</span>{% endif %}
+      <nav aria-label="Личный кабинет">
+        {% if account_link %}<a href="/account">{{ "Мои заказы" if signed_in else "Войти" }}</a>{% endif %}
+        <a href="{{ merchant_url }}">Кабинет продавца</a>
+      </nav>
     </header>
     <main>
-      <h1>Заказ из переписки</h1>
-      <details class="store-menu">
-        <summary>Прайс магазина</summary>
-        <ul class="store-menu-list">
-          {% for product in products %}
-          <li><strong>{{ product.title }}</strong>
-            {% if product.basis == 'area' %}
-              <ul>{% for first, last, price in product.tiers %}
-                <li>{{ first }}–{{ last }} м² <span>{{ price | rubles }}</span></li>
-              {% endfor %}</ul>
-            {% else %}
-              <span>{{ product.unit_kopecks | rubles }}{% if product.basis == 'unit' %} за шт.{% endif %}</span>
-            {% endif %}
-          </li>
-          {% endfor %}
-        </ul>
-      </details>
+      <section class="shop-menu{% if coffee_example %} coffee-menu{% endif %}" aria-labelledby="shop-name">
+        <div class="menu-copy">
+          <h1 id="shop-name">{{ title }}</h1>
+          <details class="store-menu"{% if products|length <= 4 and not transcript %} open{% endif %}>
+            <summary>{{ "Меню завтраков" if coffee_example else "Прайс магазина" }}</summary>
+            <ul class="store-menu-list">
+              {% for product in products %}
+              <li><strong>{{ product.title }}</strong>
+                {% if product.basis == 'area' %}
+                  <ul>{% for first, last, price in product.tiers %}
+                    <li>{{ first }}–{{ last }} м² <span>{{ price | rubles }}</span></li>
+                  {% endfor %}</ul>
+                {% else %}
+                  <span>{{ product.unit_kopecks | rubles }}{% if product.basis == 'unit' %} за шт.{% endif %}</span>
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+          </details>
+        </div>
+        {% if coffee_example %}<img class="menu-photo" src="/static/coffee-breakfast.webp" width="960" height="600" alt="">{% endif %}
+      </section>
       <div class="workspace">
         <section class="conversation" aria-labelledby="chat-title">
           <h2 id="chat-title">Переписка</h2>

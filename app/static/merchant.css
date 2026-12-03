@@ -1,17 +1,19 @@
 .merchant a { color: var(--accent); }
-.merchant a.button { color: var(--on-accent); }
+.merchant a.button:not(.secondary) { color: var(--on-accent); }
 .merchant .brand { color: var(--ink); }
 .merchant .inline { margin: 0; }
 .merchant-heading, .panel-heading, .catalog-tools {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
 }
 .merchant-heading h1, .panel-heading h2 { margin: 0; }
-.merchant-heading { margin-bottom: 24px; }
+.merchant-heading { margin-bottom: 20px; padding-block: 8px; }
+.merchant-heading .hint { margin-bottom: 6px; }
 .merchant-heading p, .panel-heading p { margin: 0; }
 .section-nav {
-  display: flex; flex-wrap: wrap; gap: 18px; border-bottom: 1px solid var(--edge); margin: 0 0 24px;
-  padding-bottom: 12px; font-weight: 650;
+  display: flex; flex-wrap: wrap; gap: 4px 18px; border-block: 1px solid var(--edge); margin: 0 0 24px;
+  padding-block: 4px; font-weight: 650;
 }
+.section-nav a { display: inline-flex; align-items: center; min-height: 44px; }
 .merchant-layout, .access-grid {
   display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 18px; align-items: start;
 }
@@ -51,7 +53,20 @@
 .checkout-switch::before { content: ""; display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); }
 .merchant input.checkout-switch:checked { border-color: var(--accent); background: var(--accent); }
 .checkout-switch:checked::before { margin-inline-start: 19px; background: var(--on-accent); }
-.merchant .entry { max-width: 850px; }
+.merchant .entry { max-width: 1000px; }
+.entry-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
+.entry-heading h1 { margin: 0; }
+.entry-heading a { padding-block: 10px; }
+.entry .access-grid { margin-block-start: 24px; }
+.entry .workspace-panel { padding: clamp(18px, 3vw, 32px); }
+.entry .workspace-panel:first-child { border-top: 5px solid var(--accent); }
+.entry form label:not(:first-of-type) { margin-top: 6px; }
+.entry form button { margin-top: 8px; }
+.merchant-heading .catalog-tools > a:first-child:not(:only-child) {
+  color: var(--accent); background: var(--panel); border-color: var(--edge);
+}
+.workspace-panel { overflow-wrap: anywhere; }
+
 .merchant .access-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .error, .notice { padding: 10px 14px; background: var(--reply); border-inline-start: 3px solid currentColor; }
 .error { color: var(--error); }
