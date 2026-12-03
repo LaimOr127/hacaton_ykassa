@@ -41,6 +41,9 @@ class Settings:
     max_bot_name: str = ""
     max_bot_token: str = field(default="", repr=False)
 
+    privacy_operator: str = ""
+    privacy_contact: str = ""
+
     def __post_init__(self):
         origin = urlsplit(self.origin)
         if (
@@ -154,4 +157,6 @@ class Settings:
             social_clients=json.loads(os.getenv("SOCIAL_AUTH_JSON") or "{}"),
             max_bot_name=os.getenv("MAX_BOT_NAME", ""),
             max_bot_token=os.getenv("MAX_BOT_TOKEN", ""),
+            privacy_operator=os.getenv("PRIVACY_OPERATOR", ""),
+            privacy_contact=os.getenv("PRIVACY_CONTACT", ""),
         )

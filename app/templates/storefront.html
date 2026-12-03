@@ -2,22 +2,17 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf }}">
     <title>Заказ из переписки — {{ title }}</title>
     <link rel="stylesheet" href="/static/order.css">
+    <link rel="stylesheet" href="/static/shell.css">
     <script src="/static/order.js" defer></script>
   </head>
-  <body data-mode="{{ mode }}" data-shop="{{ slug }}" data-order="{{ order.id if order else '' }}">
-    <header class="masthead storefront-header">
-      <a href="/s/{{ slug }}" class="brand">Заказ из переписки</a>
-      {% if mode == "simulated" %}<span class="mode">Симуляция оплаты</span>{% endif %}
-      <nav aria-label="Личный кабинет">
-        {% if account_link %}<a href="/account">{{ "Мои заказы" if signed_in else "Войти" }}</a>{% endif %}
-        <a href="{{ merchant_url }}">Кабинет продавца</a>
-      </nav>
-    </header>
-    <main>
+  <body class="storefront" data-mode="{{ mode }}" data-shop="{{ slug }}" data-order="{{ order.id if order else '' }}">
+    {% include "site_header.html" %}
+    <main id="main-content" tabindex="-1">
+      <div class="store-layout">
       <section class="shop-menu{% if coffee_example %} coffee-menu{% endif %}" aria-labelledby="shop-name">
         <div class="menu-copy">
           <h1 id="shop-name">{{ title }}</h1>
@@ -52,19 +47,21 @@
             {% endfor %}
           </div>
           {% if coffee_example %}
-            <button type="button" id="sample" class="sample" {% if transcript %}hidden{% endif %} data-message="20 завтраков, из них 5 вегетарианских">Попробовать заказать 20 завтраков</button>
+            <button type="button" id="sample" class="sample" {% if transcript %}hidden{% endif %} data-message="20 завтраков, из них 5 вегетарианских">Заказать 20 завтраков</button>
           {% elif cleaning_example %}
-            <button type="button" id="sample" class="sample" {% if transcript %}hidden{% endif %} data-message="Нужна уборка квартиры 58 м² и чистка духовки.">Попробовать заказать уборку 58 м²</button>
+            <button type="button" id="sample" class="sample" {% if transcript %}hidden{% endif %} data-message="Нужна уборка квартиры 58 м² и чистка духовки.">Заказать уборку 58 м²</button>
           {% endif %}
           <form id="chat">
             <label for="text">Ваше сообщение</label>
             <textarea id="text" name="text" rows="2" maxlength="4000" required
-              placeholder="Напишите заказ или попросите изменить состав"></textarea>
+              placeholder="{{ 'Например, замените два обычных завтрака…' if coffee_example else 'Опишите, что хотите заказать…' }}"></textarea>
             <button id="send" type="submit">Отправить</button>
+            <a class="chat-privacy" href="/privacy">Как используются сообщения</a>
           </form>
           <p id="notice" role="alert" hidden></p>
+          <a href="#order-receipt" class="order-jump" id="order-jump" hidden>К заказу</a>
         </section>
-        <aside class="receipt" aria-labelledby="receipt-title">
+        <aside id="order-receipt" class="receipt" aria-labelledby="receipt-title">
           <div class="receipt-heading">
             <h2 id="receipt-title">Ваш заказ</h2>
             <span id="order-reference" class="order-reference" hidden></span>
@@ -77,6 +74,7 @@
           <div id="seller-review" class="seller-review" role="status" hidden></div>
           <section class="payment-panel" aria-labelledby="payment-heading">
             <h3 id="payment-heading">Оплата заказа</h3>
+            <div id="payment-motion" class="payment-motion" aria-hidden="true" hidden><span></span></div>
             <ol class="payment-progress" aria-label="Этапы оплаты">
               <li id="payment-review" aria-current="step">Подтверждение заказа</li>
               <li id="payment-provider">{{ "Симуляция" if mode == "simulated" else "ЮKassa" }}</li>
@@ -138,6 +136,8 @@
           {% endif %}
         </aside>
       </div>
+      </div>
     </main>
+    {% include "site_footer.html" %}
   </body>
 </html>

@@ -14,7 +14,7 @@ function storefront(responses) {
   const elements = new Map();
   const byId = (id) => {
     if (!elements.has(id)) elements.set(id, {
-      value: "", classList: {toggle() {}}, addEventListener() {}, setAttribute() {},
+      value: "", dataset: {}, classList: {toggle() {}}, addEventListener() {}, setAttribute() {},
       removeAttribute(name) { delete this[name]; },
       replaceChildren() {},
     });
@@ -90,4 +90,16 @@ test("a stale create response cannot reopen a paid installment link", async () =
   assert.equal(evaluate("attempt.status"), "succeeded");
   assert.equal(byId("checkout").hidden, true);
   assert.equal(responses.length, 0);
+});
+
+test("payment motion confirms only a verified, non-refunded attempt", () => {
+  const {evaluate, byId} = storefront([]);
+  evaluate('placingPayment = true; render()');
+  assert.equal(byId("payment-motion").dataset.state, "working");
+  evaluate('placingPayment = false; attempt = {status: "unknown"}; render()');
+  assert.equal(byId("payment-motion").hidden, true);
+  evaluate('attempt = {status: "succeeded"}; render()');
+  assert.equal(byId("payment-motion").dataset.state, "verified");
+  evaluate('order.refunded_kopecks = 100; render()');
+  assert.equal(byId("payment-motion").hidden, true);
 });

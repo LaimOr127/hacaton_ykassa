@@ -2,19 +2,22 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{ "Мои заказы" if logged_in else "Вход" }} · Заказ из переписки</title>
   <link rel="stylesheet" href="/static/order.css">
+  <link rel="stylesheet" href="/static/shell.css">
   <link rel="stylesheet" href="/static/merchant.css">
   {% if providers %}<script src="/static/account.js" defer></script>{% endif %}
 </head>
 <body class="merchant">
+  <a class="skip-link" href="#main-content">К содержанию</a>
   <header class="masthead">
     <a class="brand" href="/">Заказ из переписки</a>
     {% if logged_in %}<a href="/merchant">Кабинет продавца</a>{% endif %}
   </header>
-  <main>
+  <main id="main-content" tabindex="-1">
     <h1>{{ "Мои заказы" if logged_in else "Войти" }}</h1>
+    {% if not logged_in %}<p class="hint">Сведения о данных для регистрации и входа доступны в разделе <a href="/privacy">«Данные и cookie»</a>.</p>{% endif %}
     {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
     {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
     {% if logged_in %}
@@ -129,5 +132,6 @@
     </div>
     {% endif %}
   </main>
+  {% include "site_footer.html" %}
 </body>
 </html>

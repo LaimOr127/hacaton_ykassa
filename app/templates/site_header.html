@@ -1,0 +1,14 @@
+<a class="skip-link" href="#main-content">К содержанию</a>
+<header class="masthead site-header">
+  <a class="brand" href="{{ '/start' if not request.state.private_access else '/' }}">Заказ из переписки</a>
+  <nav aria-label="Основное меню">
+    {% if not request.state.private_access %}
+    <a href="/demo"{% if request.url.path == '/demo' %} aria-current="page"{% endif %}>Сценарии</a>
+    {% endif %}
+    {% if request.state.account_available %}
+    <a href="/account">{{ "Мои заказы" if request.state.account or request.state.private_access else "Войти" }}</a>
+    {% endif %}
+    <a href="{{ merchant_url|default('/merchant') }}">Кабинет продавца</a>
+  </nav>
+  {% if mode == "simulated" %}<span class="mode">Симуляция</span>{% endif %}
+</header>
