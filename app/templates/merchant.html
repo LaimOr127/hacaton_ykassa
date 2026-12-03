@@ -24,7 +24,7 @@
       </div>
       <div class="catalog-tools">
         {% if catalog_ready %}<a href="/s/{{ slug }}" class="button">Открыть витрину</a>{% endif %}
-        {% if not private %}<a href="/merchant/login#setup-heading" class="button">Создать магазин</a>{% endif %}
+        {% if enable_setup %}<a href="/merchant/login#setup-heading" class="button">Создать магазин</a>{% endif %}
       </div>
     </div>
     <nav class="section-nav" aria-label="Разделы кабинета">

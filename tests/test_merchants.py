@@ -107,6 +107,7 @@ def test_coffee_first_login_from_storefront_uses_owner_code_without_setup_key(se
         entered = sign_in(blocked, OWNER)
         assert entered.status_code == 200 and entered.url.path == "/merchant"
         assert "<h1>Кофейня «Утро»</h1>" in entered.text
+        assert 'href="/merchant/login#setup-heading"' not in entered.text
         assert client.get(path).url.path == "/merchant"
         new_code = "fixture-updated-coffee-owner"
         changed = client.post("/merchant/access/revoke", data={
