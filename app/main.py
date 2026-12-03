@@ -327,6 +327,7 @@ def create_app(settings: Settings | None = None, *, catalog: Catalog = COFFEE, a
                 "invoices": settings.mode == "live" and settings.mcp_invoices and bool(merchants.token(slug)),
                 "checkout_features": features, "mail_ready": settings.mail_ready,
                 "account_link": bool(settings.accounts_enabled or identity), "signed_in": bool(owner),
+                "merchant_url": "/merchant" if identity is not None else f"/merchant/login?shop={slug}",
                 "coffee_example": slug == "coffee" and {"breakfast", "vegetarian"} <= view_catalog.products.keys(),
                 "cleaning_example": {item.basis for item in view_catalog.products.values()} >= {"area", "fixed"}
                 and {"cleaning", "oven"} <= view_catalog.products.keys(),

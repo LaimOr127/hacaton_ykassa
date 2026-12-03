@@ -49,6 +49,8 @@ body { margin: 0; background: var(--canvas); color: var(--ink); line-height: 1.5
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 16px max(20px, calc((100vw - 1080px) / 2));
 }
+.storefront-header { flex-wrap: wrap; }
+.storefront-header a:not(.brand) { color: var(--accent); }
 .brand { color: var(--ink); font-weight: 700; text-decoration: none; }
 .mode { color: var(--muted); font-size: .9rem; text-align: right; }
 main { width: min(1080px, calc(100% - 40px)); margin: 42px auto; }
