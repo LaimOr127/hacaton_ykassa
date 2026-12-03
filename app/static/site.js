@@ -81,8 +81,10 @@
     } catch {
       notice.hidden = false;
     }
-    document.querySelector("#privacy-dismiss").addEventListener("click", () => {
-      if (notice.contains(document.activeElement)) document.querySelector("#privacy-link").focus();
+    document.querySelector("#privacy-dismiss").addEventListener("click", event => {
+      if (notice.contains(document.activeElement)) {
+        document.querySelector("#privacy-link").focus({preventScroll: event.detail > 0});
+      }
       notice.hidden = true;
       try { localStorage.setItem("data-notice-v1", "seen"); } catch { /* Ссылка остаётся в подвале. */ }
     });
