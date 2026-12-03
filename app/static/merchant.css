@@ -1,6 +1,5 @@
 .merchant a { color: var(--accent); }
 .merchant a.button:not(.secondary) { color: var(--on-accent); }
-.merchant .brand { color: var(--ink); }
 .merchant .inline { margin: 0; }
 .merchant-heading, .panel-heading, .catalog-tools {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -28,7 +27,7 @@
 .pill.paid, .pill.deposit_received { font-weight: 700; color: var(--accent); }
 .pill.review { color: var(--error); font-weight: 700; }
 .merchant input:not([type=hidden]), .merchant select {
-  font: inherit; color: var(--ink); background: var(--canvas); border: 1px solid var(--edge);
+  font: inherit; color: var(--ink); background: var(--canvas); border: 1px solid var(--control-edge);
   border-radius: 6px; padding: 8px 10px; min-height: 44px; width: 100%;
 }
 .merchant #deposit { width: min(100%, 9rem); }
@@ -63,7 +62,7 @@
 .entry form label:not(:first-of-type) { margin-top: 6px; }
 .entry form button { margin-top: 8px; }
 .merchant-heading .catalog-tools > a:first-child:not(:only-child) {
-  color: var(--accent); background: var(--panel); border-color: var(--edge);
+  color: var(--accent); background: var(--panel); border-color: var(--control-edge);
 }
 .workspace-panel { overflow-wrap: anywhere; }
 
