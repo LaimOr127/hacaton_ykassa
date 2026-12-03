@@ -9,6 +9,7 @@ let order = null;
 let attempt = null;
 let reconciling = false;
 let busy = false;
+let placingPayment = false;
 let polling = false;
 let timer;
 let createKey;
@@ -100,6 +101,18 @@ function render() {
     : "";
   byId("refunded").hidden = !order?.refunded_kopecks;
   byId("refunded").textContent = order?.refunded_kopecks ? `Возвращено ${money(order.refunded_kopecks)}` : "";
+  const orderJump = byId("order-jump");
+  if (orderJump) {
+    orderJump.hidden = !order?.total_kopecks;
+    orderJump.textContent = order?.total_kopecks ? `К заказу · ${money(order.total_kopecks)}` : "К заказу";
+  }
+  const motion = byId("payment-motion");
+  if (motion) {
+    const paymentState = placingPayment || attempt?.status === "creating" ? "working"
+      : attempt?.status === "succeeded" && !order.refunded_kopecks && !reconciling ? "verified" : "";
+    motion.hidden = !paymentState;
+    if (motion.dataset.state !== paymentState) motion.dataset.state = paymentState;
+  }
   const status = describePayment();
   if (byId("payment-status").textContent !== status) byId("payment-status").textContent = status;
   const stage = order?.status === "paid" || order?.status === "deposit_received" || attempt?.status === "unknown"
@@ -212,9 +225,12 @@ function schedule() {
   }
 }
 
-async function run(action) {
+async function run(action, message = "Обновляем заказ…", payment = false) {
   if (busy || polling) return;
+  const finish = globalThis.orderActivity?.begin(message);
+  let interrupted = false;
   busy = true;
+  placingPayment = payment;
   showNotice();
   render();
   try {
@@ -224,9 +240,12 @@ async function run(action) {
       "checkout_changed", "order_not_payable", "payment_refunded"].includes(error?.code) && order) {
       try { await refreshOrder(); } catch { /* Сохранённый заказ можно открыть повторно. */ }
     }
+    interrupted = error?.name === "TypeError" || error?.name === "TimeoutError";
     showNotice(error?.code ? error.message : "Связь прервалась. Повторите действие.");
   } finally {
     busy = false;
+    placingPayment = false;
+    finish?.({interrupted});
     render();
     schedule();
   }
@@ -292,7 +311,7 @@ byId("pay").addEventListener("click", () => run(async () => {
   });
   await refreshOrder(created);
   payKey = undefined;
-}));
+}, "Создаём платёж…", true));
 
 for (const id of ["payment-kind", "payment-parts", "payment-tip"]) byId(id)?.addEventListener("change", render);
 byId("copy-invoice").addEventListener("click", async () => {
@@ -409,7 +428,7 @@ byId("simulate").addEventListener("click", () => run(async () => {
     method: "POST", body: "{}",
   });
   await refreshOrder();
-}));
+}, "Подтверждаем симуляцию…", true));
 byId("new-order").addEventListener("click", () => run(async () => {
   await newOrder();
   attempt = null;

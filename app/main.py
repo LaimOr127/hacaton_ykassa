@@ -28,6 +28,7 @@ from .merchant_views import merchant_routes
 from .merchants import Merchants
 from .orders import OrderError, Orders
 from .payment_documents import PaymentDocuments
+from .public_views import public_routes
 from .request_body import LimitPostBody
 from .payments import Payments
 from .session_security import SESSION_TOKEN, check_csrf, csrf, digest
@@ -138,8 +139,12 @@ def create_app(settings: Settings | None = None, *, catalog: Catalog = COFFEE, a
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     app.include_router(merchant_routes(merchants, TEMPLATES, payments, accounts), include_in_schema=False)
 
+    app.include_router(public_routes(settings, TEMPLATES, catalog, merchants, store))
+
     @app.middleware("http")
     async def security_headers(request, call_next):
+        request.state.private_access = identity is not None
+        request.state.account_available = bool(settings.accounts_enabled or identity)
         request.state.account = None
         request.state.account_token = ""
         if identity is not None and request.url.path != "/healthz":
@@ -164,7 +169,11 @@ def create_app(settings: Settings | None = None, *, catalog: Catalog = COFFEE, a
             form_action += " https://accounts.google.com https://oauth.yandex.ru https://id.vk.com https://oauth.telegram.org"
         max_page = settings.accounts_enabled and settings.access == "local" and request.url.path == "/account/max/miniapp"
         scripts = " https://st.max.ru" if max_page else ""
-        frames = "https://web.max.ru https://max.ru" if max_page else "'none'"
+        frames = "'none'"
+        if max_page:
+            frames = "https://web.max.ru https://max.ru"
+        elif identity is None and request.url.path == "/static/offline.html":
+            frames = "'self'"
         response.headers["Content-Security-Policy"] = (
             f"default-src 'self'; script-src 'self'{scripts}; style-src 'self'; "
             f"base-uri 'none'; frame-ancestors {frames}; form-action 'self'{form_action}"

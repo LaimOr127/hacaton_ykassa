@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Демонстрация · Заказ из переписки</title>
+  <link rel="stylesheet" href="/static/order.css">
+  <link rel="stylesheet" href="/static/shell.css">
+  <link rel="stylesheet" href="/static/studio.css">
+</head>
+<body class="studio">
+  {% include "site_header.html" %}
+  <main id="main-content" tabindex="-1" class="demo-index">
+    <h1>Два бизнеса.<br>Один способ заказать.</h1>
+    <p class="demo-context">Примеры на демонстрационных прайсах.</p>
+    <article class="demo-case breakfast-case">
+      <div>
+        <h2>Кофейня «Утро»</h2>
+        <p>Закажите 20 завтраков. Попросите заменить два обычных на вегетарианские и проверьте, как изменится итог.</p>
+        <p class="demo-total"><s>7 250 ₽</s> <strong>7 350 ₽</strong></p>
+        <a class="button" href="/s/{{ shop }}">Заказать завтраки</a>
+      </div>
+      <img src="/static/coffee-breakfast.webp" width="960" height="600" alt="Круассан и чашка кофе">
+    </article>
+    <article class="demo-case cleaning-case">
+      <div>
+        <h2>Уборка по площади</h2>
+        <p>Попросите убрать квартиру 58 м² и почистить духовку. При предоплате 30% стоимость уборки и остаток видны отдельно.</p>
+        {% if cleaning %}
+        <a class="button" href="/s/{{ cleaning.merchant_id }}">Открыть витрину клининга</a>
+        {% else %}
+        <a class="button" href="/merchant/login#setup-heading">Подключить свой прайс</a>
+        {% endif %}
+      </div>
+      <dl>
+        <div><dt>Тариф за 51–70 м²</dt><dd>4 500 ₽</dd></div>
+        <div><dt>Чистка духовки</dt><dd>800 ₽</dd></div>
+        <div><dt>Предоплата по сценарию</dt><dd>1 590 ₽</dd></div>
+      </dl>
+    </article>
+  </main>
+  {% include "site_footer.html" %}
+</body>
+</html>

@@ -1,0 +1,26 @@
+<footer class="site-footer">
+  <a href="/privacy">Данные и cookie</a>
+  {% if not request.state.private_access %}
+  <a href="/start">О проекте</a>
+  <a href="/demo">Сценарии</a>
+  {% endif %}
+</footer>
+{% if not request.state.private_access %}
+<aside class="privacy-notice" id="privacy-notice" aria-label="Данные и cookie" hidden>
+  <p>Сессионные cookie помогают открыть ваш заказ и сохранить вход. <a href="/privacy">Как используются данные</a></p>
+  <button type="button" class="secondary" id="privacy-dismiss">Понятно</button>
+</aside>
+<dialog id="waiting-game" class="waiting-game" aria-labelledby="waiting-title">
+  <div class="waiting-heading">
+    <h2 id="waiting-title">Поймай заказ</h2>
+    <form method="dialog"><button class="secondary">Вернуться</button></form>
+  </div>
+  <iframe title="Мини-игра «Поймай заказ»"></iframe>
+</dialog>
+{% endif %}
+<div id="navigation-progress" class="navigation-progress" hidden aria-hidden="true"></div>
+<div id="activity" class="activity" hidden>
+  <p id="activity-label" role="status"></p>
+  {% if not request.state.private_access %}<button id="play-while-waiting" type="button" hidden>Играть</button>{% endif %}
+</div>
+<script src="/static/site.js" defer></script>

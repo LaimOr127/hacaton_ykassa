@@ -2,14 +2,16 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Вход · Кабинет продавца</title>
   <link rel="stylesheet" href="/static/order.css">
+  <link rel="stylesheet" href="/static/shell.css">
   <link rel="stylesheet" href="/static/merchant.css">
 </head>
 <body class="merchant">
+  <a class="skip-link" href="#main-content">К содержанию</a>
   <header class="masthead"><a class="brand" href="/merchant/login">Заказ из переписки</a><a href="/">Витрина</a></header>
-  <main class="entry">
+  <main class="entry" id="main-content" tabindex="-1">
     <div class="entry-heading">
       <h1>Кабинет продавца</h1>
       {% if enable_setup and not private %}<a href="#setup-heading">Подключить магазин</a>{% endif %}
@@ -45,7 +47,7 @@
         <form method="post" action="/merchant/login">
           <input type="hidden" name="token" value="{{ csrf }}">
           <label for="login-slug">Адрес магазина</label>
-          <input id="login-slug" name="slug" value="{{ login_slug }}" required minlength="3" maxlength="32" autocomplete="username">
+          <input spellcheck="false" id="login-slug" name="slug" value="{{ login_slug }}" required minlength="3" maxlength="32" autocomplete="username">
           <label for="login-code">Код владельца</label>
           <input id="login-code" name="code" type="password" required maxlength="128" autocomplete="current-password">
           <button>Войти</button>
@@ -54,12 +56,12 @@
       <section class="workspace-panel" aria-labelledby="setup-heading">
         <h2 id="setup-heading" tabindex="-1">Подключить магазин</h2>
         {% if enable_setup %}
-        <p>После регистрации загрузите прайс и получите адрес витрины.</p>
+        <p>После регистрации загрузите прайс и получите адрес витрины. <a href="/privacy">Какие данные сохраняются</a></p>
         <form method="post" action="/merchant/register">
           <input type="hidden" name="token" value="{{ csrf }}">
           <label for="name">Название</label><input id="name" name="name" required maxlength="80" autocomplete="organization">
           <label for="slug">Адрес магазина</label>
-          <input id="slug" name="slug" required minlength="3" maxlength="32" pattern="[a-z][a-z0-9\-]{2,31}"
+          <input spellcheck="false" id="slug" name="slug" required minlength="3" maxlength="32" pattern="[a-z][a-z0-9\-]{2,31}"
                  placeholder="cleaning" aria-describedby="slug-help">
           <p id="slug-help" class="hint">Латинские буквы, цифры и дефисы. Начните с буквы.</p>
           <label for="owner-code">Придумайте код владельца</label>
@@ -75,5 +77,6 @@
     </div>
     {% endif %}
   </main>
+  {% include "site_footer.html" %}
 </body>
 </html>

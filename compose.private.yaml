@@ -9,6 +9,8 @@ services:
       - ALL
     environment:
       APP_ACCESS: private
+      PRIVACY_OPERATOR: ${PRIVACY_OPERATOR:-}
+      PRIVACY_CONTACT: ${PRIVACY_CONTACT:-}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set the HTTPS origin for the private application}
       OIDC_ISSUER: ${OIDC_ISSUER:?Set the trusted OIDC issuer}
       OIDC_JWKS_URL: ${OIDC_JWKS_URL:?Set the issuer JWKS endpoint}

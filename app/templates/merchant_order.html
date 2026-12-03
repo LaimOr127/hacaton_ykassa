@@ -2,16 +2,18 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Заказ #{{ order.id[:8] }} · Кабинет продавца</title>
   <link rel="stylesheet" href="/static/order.css">
+  <link rel="stylesheet" href="/static/shell.css">
   <link rel="stylesheet" href="/static/merchant.css">
 </head>
 <body class="merchant">
+  <a class="skip-link" href="#main-content">К содержанию</a>
   <header class="masthead"><a class="brand" href="/merchant#orders">К списку заказов</a>
     {% if simulated %}<span class="mode">Симуляция оплаты</span>{% endif %}
   </header>
-  <main>
+  <main id="main-content" tabindex="-1">
     <div class="merchant-heading"><h1>Заказ #{{ order.id[:8] }}</h1>
       {% if order.fulfilled %}<span class="pill paid">Исполнен</span>{% endif %}
     </div>
@@ -120,5 +122,6 @@
       {% endif %}
     </div>
   </main>
+  {% include "site_footer.html" %}
 </body>
 </html>

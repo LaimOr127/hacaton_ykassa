@@ -2,13 +2,17 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{ name }} · Кабинет продавца</title>
   <link rel="stylesheet" href="/static/order.css">
+  <link rel="stylesheet" href="/static/shell.css">
   <link rel="stylesheet" href="/static/merchant.css">
+  <link rel="stylesheet" href="/static/cabinet.css">
+  <script src="/static/cabinet.js" defer></script>
   <script src="/static/merchant.js" defer></script>
 </head>
 <body class="merchant">
+  <a class="skip-link" href="#main-content">К содержанию</a>
   <header class="masthead">
     <a class="brand" href="/merchant">Заказ из переписки</a>
     {% if account_link %}<a href="/account">Профиль</a>{% endif %}
@@ -16,7 +20,7 @@
       <input type="hidden" name="token" value="{{ csrf }}"><button class="secondary">Выйти</button>
     </form>
   </header>
-  <main>
+  <main id="main-content" tabindex="-1">
     <div class="merchant-heading">
       <div>
         <p class="hint">Кабинет продавца</p>
@@ -27,272 +31,287 @@
         {% if enable_setup %}<a href="/merchant/login#setup-heading" class="button">Создать магазин</a>{% endif %}
       </div>
     </div>
-    <nav class="section-nav" aria-label="Разделы кабинета">
-      <a href="#orders">Заказы</a><a href="#catalog">Прайс и предоплата</a><a href="#connection">Оплата</a>
-      <a href="#checkout-settings">Настройки оплаты</a>
-      <a href="#model">Языковая модель</a>
-      {% if reviews or review_page > 1 %}<a href="#reviews">Сверка платежей</a>{% endif %}
-    </nav>
-    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-    {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
-    <div class="merchant-layout">
-      {% if diagnostics %}
-      <section class="workspace-panel catalog-panel" aria-labelledby="diagnostics-title">
-        <h2 id="diagnostics-title">Состояние подключений</h2>
-        <ul class="catalog-list">
-          {% for event in diagnostics %}
-          <li>{{ {"llm": "Модель", "mcp": "ЮKassa", "smtp": "Почта"}[event.service] }} · {{ event.message }}</li>
-          {% endfor %}
-        </ul>
-      </section>
-      {% endif %}
-      <section class="workspace-panel orders-panel" id="orders" aria-labelledby="orders-heading">
-        <div class="panel-heading"><h2 id="orders-heading">Заказы</h2><span class="hint">Всего с оплатой: {{ paid_count }}</span></div>
-        <form method="get" action="/merchant#orders">
-          <label for="order-search">Первые символы номера заказа</label>
-          <input id="order-search" name="order_search" pattern="[a-fA-F0-9]{0,32}" maxlength="32" value="{{ order_search }}">
-          <label for="order-state">Статус заказа</label>
-          <select id="order-state" name="order_state">
-            <option value="">Все статусы</option>
-            {% for value, label in order_states.items() %}
-            <option value="{{ value }}"{% if value == order_state %} selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-          </select>
-          <button class="secondary">Найти</button>
-        </form>
-        {% if orders %}
-          <table>
-            <thead><tr><th scope="col">Заказ</th><th scope="col">Сумма</th><th scope="col">Статус</th></tr></thead>
-            <tbody>
-              {% for order in orders %}
-              <tr>
-                <th scope="row"><a href="/merchant/orders/{{ order.id }}">#{{ order.short_id }}</a></th>
-                <td class="money">{{ '%.2f'|format(order.total / 100) }} ₽</td>
-                <td><span class="pill {{ order.status_class }}">{{ order.state }}</span>
-                  {% if order.fulfilled %}<span class="hint">Исполнен</span>{% endif %}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        {% else %}
-          <p>На этой странице нет заказов.</p>
-        {% endif %}
-        {% if orders_page > 1 or orders_more %}
-        <nav class="section-nav" aria-label="Страницы заказов">
-          {% if orders_page > 1 %}<a href="/merchant?orders_page={{ orders_page - 1 }}&amp;order_state={{ order_state }}&amp;order_search={{ order_search }}#orders">Предыдущие</a>{% endif %}
-          {% if orders_more %}<a href="/merchant?orders_page={{ orders_page + 1 }}&amp;order_state={{ order_state }}&amp;order_search={{ order_search }}#orders">Следующие</a>{% endif %}
-        </nav>
-        {% endif %}
-      </section>
-      <section class="workspace-panel" id="model" aria-labelledby="model-heading">
-        <h2 id="model-heading">Языковая модель</h2>
-        {% if mode == "simulated" %}
-          <p class="pill">Симуляция</p>
-          <p>Внешняя модель доступна в режиме подключения провайдеров.</p>
-        {% elif not vault_ready %}
-          <p>Администратору нужно настроить хранилище ключей.</p>
-        {% else %}
-          {% if model_connection and model_connection.provider == "disabled" %}
-            <p>Модель отключена для этого магазина.</p>
-          {% elif model_connection %}
-            <p>Сохранено подключение <strong>{{ model_providers.get(model_connection.provider, "Неизвестный провайдер") }}</strong> · {{ model_connection.model }}</p>
-          {% endif %}
-          {% if openrouter_oauth %}
-          <form method="post" action="/merchant/model/openrouter" class="account-connect">
-            <input type="hidden" name="token" value="{{ csrf }}">
-            <button>Подключить аккаунт OpenRouter</button>
-            <p class="hint">Подтвердите доступ на сайте OpenRouter. Для {{ openrouter_model }} предложим лимит $1 на 7 дней.</p>
+    <div class="cabinet-layout">
+      <nav class="cabinet-nav" aria-label="Разделы кабинета">
+        <a href="#orders">Заказы</a>
+        <a href="#catalog">Каталог</a>
+        <a href="#connection">Оплата</a>
+        <a href="#checkout-settings">Настройки оплаты</a>
+        {% if reviews or review_page > 1 %}<a href="#reviews">Сверка платежей</a>{% endif %}
+        <a href="#model">Языковая модель</a>
+        {% if not private %}<a href="#access">Доступ продавца</a>{% endif %}
+        {% if diagnostics %}<a href="#diagnostics">Состояние подключений</a>{% endif %}
+      </nav>
+      <div class="cabinet-content">
+        {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+        <section tabindex="-1" class="workspace-panel orders-panel" id="orders" aria-labelledby="orders-heading">
+          <div class="panel-heading"><h2 id="orders-heading">Заказы</h2><span class="hint">Всего с оплатой: {{ paid_count }}</span></div>
+          <form class="order-filters" method="get" action="/merchant#orders">
+            <div>
+              <label for="order-search">Первые символы номера заказа</label>
+              <input id="order-search" name="order_search" pattern="[a-fA-F0-9]{0,32}" maxlength="32" value="{{ order_search }}">
+            </div>
+            <div>
+              <label for="order-state">Статус заказа</label>
+              <select id="order-state" name="order_state">
+                <option value="">Все статусы</option>
+                {% for value, label in order_states.items() %}
+                <option value="{{ value }}"{% if value == order_state %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <button class="secondary">Найти</button>
           </form>
-          {% if model_available and model_connection and model_connection.provider == "openrouter" %}
-          <details{% if account_models is not none %} open{% endif %}>
-            <summary>Модель подключённого аккаунта</summary>
-            <form method="post" action="/merchant/model/openrouter/models">
-              <input type="hidden" name="token" value="{{ csrf }}">
-              <button class="secondary">Загрузить список моделей</button>
-            </form>
-            <form method="post" action="/merchant/model/openrouter/select">
-              <input type="hidden" name="token" value="{{ csrf }}">
-              <label for="account-model">Идентификатор модели</label>
-              <input id="account-model" name="model" value="{{ model_connection.model }}" list="account-model-options" maxlength="128" required>
-              <datalist id="account-model-options">
-                {% for model in account_models or [] %}<option value="{{ model }}"></option>{% endfor %}
-              </datalist>
-              <button class="secondary">Проверить и выбрать</button>
-            </form>
-          </details>
+          {% if orders %}
+            <table>
+              <thead><tr><th scope="col">Заказ</th><th scope="col">Сумма</th><th scope="col">Статус</th></tr></thead>
+              <tbody>
+                {% for order in orders %}
+                <tr>
+                  <th scope="row"><a href="/merchant/orders/{{ order.id }}">#{{ order.short_id }}</a></th>
+                  <td class="money">{{ '%.2f'|format(order.total / 100) }} ₽</td>
+                  <td><span class="pill {{ order.status_class }}">{{ order.state }}</span>
+                    {% if order.fulfilled %}<span class="hint">Исполнен</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            {% if order_search or order_state %}
+              <p>По этим условиям заказов нет. <a href="/merchant#orders">Сбросить фильтры</a></p>
+            {% elif not catalog_ready and orders_page == 1 %}
+              <p>Чтобы начать принимать заказы, <a href="#catalog">опубликуйте прайс</a>.</p>
+            {% else %}<p>На этой странице нет заказов.</p>{% endif %}
           {% endif %}
-          {% endif %}
-          <details class="model-manual"{% if not openrouter_oauth or error %} open{% endif %}>
-          <summary>Подключение по API-ключу</summary>
-          <p>Возьмите ключ в <a href="https://platform.openai.com/api-keys">кабинете OpenAI</a> или у администратора компании.
-            При сохранении приложение отправит один проверочный запрос.</p>
-          <form id="model-form" method="post" action="/merchant/model">
-            <input type="hidden" name="token" value="{{ csrf }}">
-            <label for="model-provider">Провайдер</label>
-            <select id="model-provider" name="provider">
-              {% for id, name in model_providers.items() %}
-                <option value="{{ id }}" {% if model_connection and model_connection.provider == id %} selected{% endif %}>{{ name }}</option>
-              {% endfor %}
-            </select>
-            <label for="model-key">API-ключ модели</label>
-            <input id="model-key" name="api_key" type="password" required maxlength="4096" autocomplete="off">
-            <button id="load-models" type="button" class="secondary">Получить список моделей</button>
-            <p id="model-status" class="hint" role="status"></p>
-            <label for="model-id">Модель</label>
-            <input id="model-id" name="model" list="model-options" required maxlength="128" autocomplete="off" aria-describedby="model-status"
-              value="{{ model_connection.model if model_connection and model_connection.model else default_model }}">
-            <datalist id="model-options"></datalist>
-            <button>{{ "Проверить и заменить" if model_connection and model_connection.provider != "disabled" else "Проверить и подключить" }}</button>
-          </form>
-          </details>
-        {% endif %}
-        {% if mode == "live" and model_available %}
-          <form method="post" action="/merchant/model/disconnect">
-            <input type="hidden" name="token" value="{{ csrf }}">
-            <button class="secondary">Отключить модель</button>
-          </form>
-        {% endif %}
-      </section>
-      {% if reviews or review_page > 1 %}
-      <section class="workspace-panel catalog-panel" id="reviews" aria-labelledby="reviews-heading">
-        <h2 id="reviews-heading">Сверка платежей</h2>
-        <p>Найдите в кабинете ЮKassa запись с указанным описанием. Результат проверит сервер.</p>
-        {% for review in reviews %}
-          <article class="review-row" aria-labelledby="review-{{ review.id }}">
-            <h3 id="review-{{ review.id }}">Заказ #{{ review.order }} · {{ '%.2f'|format(review.amount / 100) }} ₽</h3>
-            <p>Описание в ЮKassa <code>{{ review.reference }}</code></p>
-            <form method="post" action="/merchant/payment-review/{{ review.id }}">
-              <input type="hidden" name="token" value="{{ csrf }}">
-              <input type="hidden" name="review_page" value="{{ review_page }}">
-              {% if not review.known %}
-                <label for="payment-{{ review.id }}">{{ "Идентификатор счёта" if review.kind == "invoice" else "Идентификатор платежа (если известен)" }}</label>
-                <input id="payment-{{ review.id }}" name="payment_id" {{ "required" if review.kind == "invoice" and not review.candidate else "" }} maxlength="128" autocomplete="off">
-              {% endif %}
-              <button>{{ "Найти и сверить платёж" if not review.known and review.kind == "payment" else "Сверить с ЮKassa" }}</button>
-            </form>
-          </article>
-        {% endfor %}
-        {% if not reviews %}<p class="hint">На этой странице больше нет попыток.</p>{% endif %}
-        {% if review_page > 1 or review_more %}
-          <nav class="section-nav" aria-label="Страницы сверки">
-            {% if review_page > 1 %}<a href="/merchant?review_page={{ review_page - 1 }}#reviews">Предыдущая страница</a>{% endif %}
-            {% if review_more %}<a href="/merchant?review_page={{ review_page + 1 }}#reviews">Следующая страница</a>{% endif %}
+          {% if orders_page > 1 or orders_more %}
+          <nav class="section-nav" aria-label="Страницы заказов">
+            {% if orders_page > 1 %}<a href="/merchant?orders_page={{ orders_page - 1 }}&amp;order_state={{ order_state }}&amp;order_search={{ order_search }}#orders">Предыдущие</a>{% endif %}
+            {% if orders_more %}<a href="/merchant?orders_page={{ orders_page + 1 }}&amp;order_state={{ order_state }}&amp;order_search={{ order_search }}#orders">Следующие</a>{% endif %}
           </nav>
-        {% endif %}
-      </section>
-      {% endif %}
-      <section class="workspace-panel connection-panel" id="connection" aria-labelledby="connection-heading">
-        <h2 id="connection-heading">Оплата</h2>
-        {% if mode == 'simulated' %}
-          <p class="pill">Симуляция</p><p>В этом режиме можно пройти оформление и подтвердить демонстрационную оплату.</p>
-        {% elif connected %}
-          <p class="pill paid">Токен сохранён</p>
-          <form method="post" action="/merchant/connection/tools">
-            <input type="hidden" name="token" value="{{ csrf }}">
-            <button class="secondary">Проверить инструменты ЮKassa</button>
-          </form>
-          {% if mcp_tools is not none %}
-          <ul class="catalog-list">
-            {% for label, available, disabled in mcp_tools %}
-            <li>{{ label }} <span class="hint">{{ "Нет доступа" if not available else "Отключено настройкой" if disabled else "Доступно" }}</span></li>
-            {% endfor %}
-          </ul>
           {% endif %}
-          {% if vault_ready %}
-          <details>
-            <summary>Заменить токен</summary>
-            <p>Завершите активные платежи перед плановой заменой. Если прежний токен отозван, подтвердите связь нового токена с платёжным журналом магазина.</p>
+        </section>
+        <section tabindex="-1" class="workspace-panel catalog-panel" id="catalog" aria-labelledby="catalog-heading">
+          <div class="panel-heading"><h2 id="catalog-heading">Каталог и предоплата</h2><span class="hint">Позиций: {{ products|length }}</span></div>
+          {% if products %}
+            <details>
+              <summary>Опубликованные позиции</summary>
+              <ul class="catalog-list">{% for product in products %}<li>{{ product.title }} <span class="hint">{{ product.basis }}</span></li>{% endfor %}</ul>
+            </details>
+          {% endif %}
+          <p>В CSV укажите цену в копейках. Для тарифа по площади добавьте строку на каждый диапазон.</p>
+          <div class="catalog-tools">
+            <label for="catalog-file">Импорт CSV</label><input id="catalog-file" type="file" accept=".csv,text/csv">
+            <a href="/merchant/example.csv" download>Скачать пример клининга</a>
+          </div>
+          <p id="import-status" role="status" class="hint"></p>
+          <form method="post" action="/merchant/catalog">
+            <input type="hidden" name="token" value="{{ csrf }}">
+            <input type="hidden" name="catalog_version" value="{{ catalog_version }}">
+            <label for="catalog-csv">Содержимое CSV</label>
+            <textarea id="catalog-csv" name="catalog_csv" rows="7" maxlength="12000" required
+              spellcheck="false">{{ catalog_csv }}</textarea>
+            <label for="deposit">Предоплата, %</label>
+            <input id="deposit" name="deposit" type="number" min="1" max="100" step="1" inputmode="numeric" required value="{{ deposit }}">
+            <button>Опубликовать прайс</button>
+          </form>
+        </section>
+        <section tabindex="-1" class="workspace-panel connection-panel" id="connection" aria-labelledby="connection-heading">
+          <h2 id="connection-heading">Оплата</h2>
+          {% if mode == 'simulated' %}
+            <p class="pill">Симуляция</p><p>В этом режиме можно пройти оформление и подтвердить демонстрационную оплату.</p>
+          {% elif connected %}
+            <p class="pill paid">Токен сохранён</p>
+            <form method="post" action="/merchant/connection/tools">
+              <input type="hidden" name="token" value="{{ csrf }}">
+              <button class="secondary">Проверить инструменты ЮKassa</button>
+            </form>
+            {% if mcp_tools is not none %}
+            <ul class="catalog-list">
+              {% for label, available, disabled in mcp_tools %}
+              <li>{{ label }} <span class="hint">{{ "Нет доступа" if not available else "Отключено настройкой" if disabled else "Доступно" }}</span></li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+            {% if vault_ready %}
+            <details{% if error and request.url.path == "/merchant/connection" %} open{% endif %}>
+              <summary>Заменить токен</summary>
+              <p>Завершите активные платежи перед плановой заменой. Если прежний токен отозван, подтвердите связь нового токена с платёжным журналом магазина.</p>
+              <form method="post" action="/merchant/connection">
+                <input type="hidden" name="token" value="{{ csrf }}">
+                <label for="rotate-mcp">Новый MCP-токен</label>
+                <input id="rotate-mcp" type="password" name="mcp_token" required maxlength="4096" autocomplete="off">
+                <label><input type="checkbox" name="recover" value="true"> Восстановить подключение при активных платежах</label>
+                <label for="rotate-anchor">ID платежа или счёта, если в журнале неизвестен внешний ID</label>
+                <input id="rotate-anchor" name="external_id" maxlength="128">
+                <button>Проверить и заменить</button>
+              </form>
+            </details>
+            {% endif %}
+          {% elif not vault_ready %}
+            <p>Администратору сервера нужно настроить хранилище токенов.</p>
+          {% else %}
+            <p>Создайте MCP-токен тестового магазина по <a href="https://yookassa.ru/developers/payment-acceptance/integration-scenarios/mcp-server/quick-start">инструкции ЮKassa</a> и вставьте его сюда.</p>
             <form method="post" action="/merchant/connection">
               <input type="hidden" name="token" value="{{ csrf }}">
-              <label for="rotate-mcp">Новый MCP-токен</label>
-              <input id="rotate-mcp" type="password" name="mcp_token" required maxlength="4096" autocomplete="off">
-              <label><input type="checkbox" name="recover" value="true"> Восстановить подключение при активных платежах</label>
-              <label for="rotate-anchor">ID платежа или счёта, если в журнале неизвестен внешний ID</label>
-              <input id="rotate-anchor" name="external_id" maxlength="128">
-              <button>Проверить и заменить</button>
+              <label for="mcp-token">MCP-токен</label>
+              <input id="mcp-token" type="password" name="mcp_token" required maxlength="4096" autocomplete="off">
+              <label><input type="checkbox" name="recover" value="true"> Восстановить прежнее подключение</label>
+              <label for="connect-anchor">ID платежа или счёта, если в журнале неизвестен внешний ID</label>
+              <input id="connect-anchor" name="external_id" maxlength="128">
+              <button>Проверить и сохранить токен</button>
+            </form>
+          {% endif %}
+        </section>
+        <section tabindex="-1" class="workspace-panel catalog-panel" id="checkout-settings" aria-labelledby="checkout-heading">
+          <h2 id="checkout-heading">Настройки оплаты</h2>
+          <form method="post" action="/merchant/checkout-settings">
+            <input type="hidden" name="token" value="{{ csrf }}">
+            <div class="switch-grid">
+              {% set options = [
+                ("split_payments", "Разделение оплаты", "2–4 доли с отдельной ссылкой на каждую"),
+                ("tips", "Чаевые", "Покупатель сам выбирает 0, 5, 10 или 15%"),
+                ("receipt_download", "Скачивание документов", "Подтверждение оплаты и чек от продавца"),
+                ("receipt_email", "Отправка на почту", "По запросу покупателя" if mail_ready else "Станет доступна после настройки почты")
+              ] %}
+              {% for id, label, help in options %}
+              <label class="checkout-option" for="option-{{ id }}">
+                <span>{{ label }}<small id="hint-{{ id }}">{{ help }}</small></span>
+                <input class="checkout-switch" id="option-{{ id }}" type="checkbox" role="switch" aria-describedby="hint-{{ id }}"
+                  name="{{ id }}" value="true" {% if checkout_features[id] %}checked{% endif %}>
+              </label>
+              {% endfor %}
+            </div>
+            <button>Сохранить настройки</button>
+          </form>
+        </section>
+        {% if reviews or review_page > 1 %}
+        <section tabindex="-1" class="workspace-panel catalog-panel" id="reviews" aria-labelledby="reviews-heading">
+          <h2 id="reviews-heading">Сверка платежей</h2>
+          <p>Найдите в кабинете ЮKassa запись с указанным описанием. Результат проверит сервер.</p>
+          {% for review in reviews %}
+            <article class="review-row" aria-labelledby="review-{{ review.id }}">
+              <h3 id="review-{{ review.id }}">Заказ #{{ review.order }} · {{ '%.2f'|format(review.amount / 100) }} ₽</h3>
+              <p>Описание в ЮKassa <code>{{ review.reference }}</code></p>
+              <form method="post" action="/merchant/payment-review/{{ review.id }}">
+                <input type="hidden" name="token" value="{{ csrf }}">
+                <input type="hidden" name="review_page" value="{{ review_page }}">
+                {% if not review.known %}
+                  <label for="payment-{{ review.id }}">{{ "Идентификатор счёта" if review.kind == "invoice" else "Идентификатор платежа (если известен)" }}</label>
+                  <input id="payment-{{ review.id }}" name="payment_id" {{ "required" if review.kind == "invoice" and not review.candidate else "" }} maxlength="128" autocomplete="off">
+                {% endif %}
+                <button>{{ "Найти и сверить платёж" if not review.known and review.kind == "payment" else "Сверить с ЮKassa" }}</button>
+              </form>
+            </article>
+          {% endfor %}
+          {% if not reviews %}<p class="hint">На этой странице больше нет попыток.</p>{% endif %}
+          {% if review_page > 1 or review_more %}
+            <nav class="section-nav" aria-label="Страницы сверки">
+              {% if review_page > 1 %}<a href="/merchant?review_page={{ review_page - 1 }}#reviews">Предыдущая страница</a>{% endif %}
+              {% if review_more %}<a href="/merchant?review_page={{ review_page + 1 }}#reviews">Следующая страница</a>{% endif %}
+            </nav>
+          {% endif %}
+        </section>
+        {% endif %}
+        <section tabindex="-1" class="workspace-panel" id="model" aria-labelledby="model-heading">
+          <h2 id="model-heading">Языковая модель</h2>
+          {% if mode == "simulated" %}
+            <p class="pill">Симуляция</p>
+            <p>Внешняя модель доступна в режиме подключения провайдеров.</p>
+          {% elif not vault_ready %}
+            <p>Администратору нужно настроить хранилище ключей.</p>
+          {% else %}
+            {% if model_connection and model_connection.provider == "disabled" %}
+              <p>Модель отключена для этого магазина.</p>
+            {% elif model_connection %}
+              <p>Сохранено подключение <strong>{{ model_providers.get(model_connection.provider, "Неизвестный провайдер") }}</strong> · {{ model_connection.model }}</p>
+            {% endif %}
+            {% if openrouter_oauth %}
+            <form method="post" action="/merchant/model/openrouter" class="account-connect">
+              <input type="hidden" name="token" value="{{ csrf }}">
+              <button>Подключить аккаунт OpenRouter</button>
+              <p class="hint">Подтвердите доступ на сайте OpenRouter. Для {{ openrouter_model }} предложим лимит $1 на 7 дней.</p>
+            </form>
+            {% if model_available and model_connection and model_connection.provider == "openrouter" %}
+            <details{% if account_models is not none %} open{% endif %}>
+              <summary>Модель подключённого аккаунта</summary>
+              <form method="post" action="/merchant/model/openrouter/models">
+                <input type="hidden" name="token" value="{{ csrf }}">
+                <button class="secondary">Загрузить список моделей</button>
+              </form>
+              <form method="post" action="/merchant/model/openrouter/select">
+                <input type="hidden" name="token" value="{{ csrf }}">
+                <label for="account-model">Идентификатор модели</label>
+                <input id="account-model" name="model" value="{{ model_connection.model }}" list="account-model-options" maxlength="128" required>
+                <datalist id="account-model-options">
+                  {% for model in account_models or [] %}<option value="{{ model }}"></option>{% endfor %}
+                </datalist>
+                <button class="secondary">Проверить и выбрать</button>
+              </form>
+            </details>
+            {% endif %}
+            {% endif %}
+            <details class="model-manual"{% if not openrouter_oauth or error %} open{% endif %}>
+            <summary>Подключение по API-ключу</summary>
+            <p>Возьмите ключ в <a href="https://platform.openai.com/api-keys">кабинете OpenAI</a> или у администратора компании.
+              При сохранении приложение отправит один проверочный запрос.</p>
+            <form id="model-form" method="post" action="/merchant/model">
+              <input type="hidden" name="token" value="{{ csrf }}">
+              <label for="model-provider">Провайдер</label>
+              <select id="model-provider" name="provider">
+                {% for id, name in model_providers.items() %}
+                  <option value="{{ id }}" {% if model_connection and model_connection.provider == id %} selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+              </select>
+              <label for="model-key">API-ключ модели</label>
+              <input id="model-key" name="api_key" type="password" required maxlength="4096" autocomplete="off">
+              <button id="load-models" type="button" class="secondary">Получить список моделей</button>
+              <p id="model-status" class="hint" role="status"></p>
+              <label for="model-id">Модель</label>
+              <input id="model-id" name="model" list="model-options" required maxlength="128" autocomplete="off" aria-describedby="model-status"
+                value="{{ model_connection.model if model_connection and model_connection.model else default_model }}">
+              <datalist id="model-options"></datalist>
+              <button>{{ "Проверить и заменить" if model_connection and model_connection.provider != "disabled" else "Проверить и подключить" }}</button>
+            </form>
+            </details>
+          {% endif %}
+          {% if mode == "live" and model_available %}
+            <form method="post" action="/merchant/model/disconnect">
+              <input type="hidden" name="token" value="{{ csrf }}">
+              <button class="secondary">Отключить модель</button>
+            </form>
+          {% endif %}
+        </section>
+        {% if not private %}
+        <section tabindex="-1" class="workspace-panel" id="access" aria-labelledby="access-heading">
+          <h2 id="access-heading">Доступ продавца</h2>
+          <details{% if error and request.url.path == "/merchant/access/revoke" %} open{% endif %}>
+            <summary>Сменить код и отозвать остальные доступы</summary>
+            <p>Текущий вход сохранится. Другие продавцы смогут вернуться после получения нового кода.</p>
+            <form method="post" action="/merchant/access/revoke">
+              <input type="hidden" name="token" value="{{ csrf }}">
+              <label for="current-code">Действующий код</label>
+              <input id="current-code" type="password" name="current_code" required maxlength="128" autocomplete="current-password">
+              <label for="new-code">Новый код владельца</label>
+              <input id="new-code" type="password" name="new_code" required minlength="16" maxlength="128" autocomplete="new-password">
+              <button>Сменить код и отозвать доступ</button>
             </form>
           </details>
-          {% endif %}
-        {% elif not vault_ready %}
-          <p>Администратору сервера нужно настроить хранилище токенов.</p>
-        {% else %}
-          <p>Создайте MCP-токен тестового магазина по <a href="https://yookassa.ru/developers/payment-acceptance/integration-scenarios/mcp-server/quick-start">инструкции ЮKassa</a> и вставьте его сюда.</p>
-          <form method="post" action="/merchant/connection">
-            <input type="hidden" name="token" value="{{ csrf }}">
-            <label for="mcp-token">MCP-токен</label>
-            <input id="mcp-token" type="password" name="mcp_token" required maxlength="4096" autocomplete="off">
-            <label><input type="checkbox" name="recover" value="true"> Восстановить прежнее подключение</label>
-            <label for="connect-anchor">ID платежа или счёта, если в журнале неизвестен внешний ID</label>
-            <input id="connect-anchor" name="external_id" maxlength="128">
-            <button>Проверить и сохранить токен</button>
-          </form>
+        </section>
         {% endif %}
-      </section>
-      {% if not private %}
-      <section class="workspace-panel" id="access" aria-labelledby="access-heading">
-        <h2 id="access-heading">Доступ продавца</h2>
-        <details>
-          <summary>Сменить код и отозвать остальные доступы</summary>
-          <p>Текущий вход сохранится. Другие продавцы смогут вернуться после получения нового кода.</p>
-          <form method="post" action="/merchant/access/revoke">
-            <input type="hidden" name="token" value="{{ csrf }}">
-            <label for="current-code">Действующий код</label>
-            <input id="current-code" type="password" name="current_code" required maxlength="128" autocomplete="current-password">
-            <label for="new-code">Новый код владельца</label>
-            <input id="new-code" type="password" name="new_code" required minlength="16" maxlength="128" autocomplete="new-password">
-            <button>Сменить код и отозвать доступ</button>
-          </form>
-        </details>
-      </section>
-      {% endif %}
-      <section class="workspace-panel catalog-panel" id="checkout-settings" aria-labelledby="checkout-heading">
-        <h2 id="checkout-heading">Настройки оплаты</h2>
-        <form method="post" action="/merchant/checkout-settings">
-          <input type="hidden" name="token" value="{{ csrf }}">
-          <div class="switch-grid">
-            {% set options = [
-              ("split_payments", "Разделение оплаты", "2–4 доли с отдельной ссылкой на каждую"),
-              ("tips", "Чаевые", "Покупатель сам выбирает 0, 5, 10 или 15%"),
-              ("receipt_download", "Скачивание документов", "Подтверждение оплаты и чек от продавца"),
-              ("receipt_email", "Отправка на почту", "По запросу покупателя" if mail_ready else "Станет доступна после настройки почты")
-            ] %}
-            {% for id, label, help in options %}
-            <label class="checkout-option" for="option-{{ id }}">
-              <span>{{ label }}<small id="hint-{{ id }}">{{ help }}</small></span>
-              <input class="checkout-switch" id="option-{{ id }}" type="checkbox" role="switch" aria-describedby="hint-{{ id }}"
-                name="{{ id }}" value="true" {% if checkout_features[id] %}checked{% endif %}>
-            </label>
+        {% if diagnostics %}
+        <section tabindex="-1" class="workspace-panel catalog-panel" id="diagnostics" aria-labelledby="diagnostics-title">
+          <h2 id="diagnostics-title">Состояние подключений</h2>
+          <ul class="catalog-list">
+            {% for event in diagnostics %}
+            <li>{{ {"llm": "Модель", "mcp": "ЮKassa", "smtp": "Почта"}[event.service] }} · {{ event.message }}</li>
             {% endfor %}
-          </div>
-          <button>Сохранить настройки</button>
-        </form>
-      </section>
-      <section class="workspace-panel catalog-panel" id="catalog" aria-labelledby="catalog-heading">
-        <div class="panel-heading"><h2 id="catalog-heading">Прайс и предоплата</h2><span class="hint">Позиций: {{ products|length }}</span></div>
-        {% if products %}
-          <details>
-            <summary>Опубликованные позиции</summary>
-            <ul class="catalog-list">{% for product in products %}<li>{{ product.title }} <span class="hint">{{ product.basis }}</span></li>{% endfor %}</ul>
-          </details>
+          </ul>
+        </section>
         {% endif %}
-        <p>В CSV укажите цену в копейках. Для тарифа по площади добавьте строку на каждый диапазон.</p>
-        <div class="catalog-tools">
-          <label for="catalog-file">Импорт CSV</label><input id="catalog-file" type="file" accept=".csv,text/csv">
-          <a href="/merchant/example.csv" download>Скачать пример клининга</a>
-        </div>
-        <p id="import-status" role="status" class="hint"></p>
-        <form method="post" action="/merchant/catalog">
-          <input type="hidden" name="token" value="{{ csrf }}">
-          <input type="hidden" name="catalog_version" value="{{ catalog_version }}">
-          <label for="catalog-csv">Содержимое CSV</label>
-          <textarea id="catalog-csv" name="catalog_csv" rows="7" maxlength="12000" required
-            spellcheck="false">{{ catalog_csv }}</textarea>
-          <label for="deposit">Предоплата, %</label>
-          <input id="deposit" name="deposit" type="number" min="1" max="100" step="1" inputmode="numeric" required value="{{ deposit }}">
-          <button>Опубликовать прайс</button>
-        </form>
-      </section>
+      </div>
     </div>
   </main>
+  {% include "site_footer.html" %}
 </body>
 </html>

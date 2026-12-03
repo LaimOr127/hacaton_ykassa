@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#e9f1f6" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#101820" media="(prefers-color-scheme: dark)">
+    <meta name="robots" content="noindex">
+    <title>Нет сети — Поймай заказ</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/static/offline.css">
+    <script src="/static/offline.js" defer></script>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="layout">
+        <header class="hero">
+          <h1>Связь прервалась</h1>
+          <p class="lede">
+            Страница не загрузилась из-за соединения. Проверьте сеть и повторите
+            попытку. А пока — короткая игра, которая работает прямо здесь.
+          </p>
+          <div class="actions">
+            <a id="retry" class="button primary" href="">Повторить загрузку</a>
+            <a class="button ghost" href="#game">Поймать заказ</a>
+          </div>
+          <p id="connection" class="connection" data-state="offline" role="status">
+            Нет соединения. Всё нужное для этой страницы сохранено на устройстве.
+          </p>
+          <noscript>
+            <p class="notice">Для игры нужен JavaScript. Кнопка повтора работает и без него.</p>
+          </noscript>
+        </header>
+
+        <section id="game" class="game" aria-labelledby="game-title">
+          <header class="game-header">
+            <h2 id="game-title">Поймай заказ</h2>
+            <p class="game-lede">
+              Поймайте как можно больше заказов за 30 секунд.
+            </p>
+          </header>
+
+          <div class="scoreboard" aria-label="Счёт игры">
+            <p class="stat"><span>Поймано</span><strong id="score">0</strong></p>
+            <p class="stat"><span>Упущено</span><strong id="misses">0</strong></p>
+            <p class="stat"><span>Осталось</span><strong><span id="time">30</span> <small>с</small></strong></p>
+          </div>
+
+          <div class="controls">
+            <button id="start" class="button primary" type="button">Начать игру</button>
+            <button id="pause" class="button ghost" type="button" hidden>Пауза</button>
+            <button id="restart" class="button primary" type="button" hidden>Ещё раз</button>
+          </div>
+
+          <div
+            id="board"
+            class="board"
+            role="group"
+            aria-label="Игровое поле три на три"
+            aria-describedby="controls"
+          >
+            <button class="cell" type="button" data-cell="0" tabindex="-1" aria-label="Клетка 1, верхняя левая"></button>
+            <button class="cell" type="button" data-cell="1" tabindex="-1" aria-label="Клетка 2, верхняя средняя"></button>
+            <button class="cell" type="button" data-cell="2" tabindex="-1" aria-label="Клетка 3, верхняя правая"></button>
+            <button class="cell" type="button" data-cell="3" tabindex="-1" aria-label="Клетка 4, средняя левая"></button>
+            <button class="cell" type="button" data-cell="4" tabindex="-1" aria-label="Клетка 5, центр"></button>
+            <button class="cell" type="button" data-cell="5" tabindex="-1" aria-label="Клетка 6, средняя правая"></button>
+            <button class="cell" type="button" data-cell="6" tabindex="-1" aria-label="Клетка 7, нижняя левая"></button>
+            <button class="cell" type="button" data-cell="7" tabindex="-1" aria-label="Клетка 8, нижняя средняя"></button>
+            <button class="cell" type="button" data-cell="8" tabindex="-1" aria-label="Клетка 9, нижняя правая"></button>
+          </div>
+
+          <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true">
+            Нажмите «Начать игру». Заказы не появляются сами.
+          </p>
+          <p id="controls" class="hint">
+            Клавиши со стрелками выбирают клетку, Enter или пробел ловят заказ.
+            На телефоне — коснитесь нужной клетки.
+          </p>
+        </section>
+      </div>
+
+      <footer class="footer">
+        <p>Игра работает без сети. Ничего не отправляется и не отслеживается.</p>
+        <p>Поймай заказ · офлайн-версия</p>
+      </footer>
+    </div>
+  </body>
+</html>
