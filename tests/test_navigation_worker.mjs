@@ -18,17 +18,14 @@ function offlineWorker() {
       addEventListener: (name, handler) => handlers.set(name, handler),
       skipWaiting: () => {},
     },
-    caches: {open: async () => ({
-      put: async (key, value) => assets.set(key, value),
-      match: async (key) => assets.get(key)?.clone(),
-    })},
-    fetch: async request => {
-      requests.push(request);
-      if (request.cache === "reload") {
-        const response = new Response("game");
-        Object.defineProperty(response, "type", {value: "basic"});
-        return response;
-      }
+    caches: {
+      open: async () => ({addAll: async files => {
+        requests.push(...files);
+        for (const file of files) assets.set(file.url, new Response("game"));
+      }}),
+      match: async key => assets.get(key)?.clone(),
+    },
+    fetch: async () => {
       if (network) return network.clone();
       throw new TypeError("network unavailable");
     },
@@ -61,4 +58,13 @@ test("worker only caches the offline game and falls back for eligible public nav
     assert.equal(worker.visit(path), undefined);
   }
   assert.equal(worker.visit("/demo", "POST"), undefined);
+});
+
+test("the installed worker stops replacing navigation after the offline files are cleared", async () => {
+  const worker = offlineWorker();
+  await worker.install();
+  worker.disconnect();
+  worker.assets.clear();
+  assert.equal((await worker.visit("/start")).type, "error");
+  assert.equal(worker.assets.size, 0);
 });

@@ -23,13 +23,6 @@ const FALLBACK_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
 };
-const MINIMAL_FALLBACK = [
-  "<!doctype html><html lang=\"ru\"><meta charset=\"utf-8\">",
-  "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
-  "<title>Нет сети</title><body><main><h1>Нет сети</h1>",
-  "<p>Страница не загрузилась. Проверьте соединение.</p>",
-  "<p><a href=\"\">Повторить</a></p></main></body></html>",
-].join("");
 
 function assetURL(path) {
   return new URL(path, self.location.origin).href;
@@ -43,25 +36,20 @@ function isPublicNavigation(url) {
 
 async function precache() {
   const cache = await caches.open(CACHE_NAME);
-  await Promise.all(OFFLINE_ASSETS.map(async (path) => {
-    const url = assetURL(path);
-    const request = new Request(url, {credentials: "omit", cache: "reload"});
-    const response = await fetch(request);
-    if (!response.ok || response.type !== "basic") throw new Error("offline precache failed");
-    await cache.put(url, response);
-  }));
+  await cache.addAll(OFFLINE_ASSETS.map(path => new Request(assetURL(path), {
+    credentials: "omit", cache: "reload", mode: "same-origin", redirect: "error",
+  })));
 }
 
 async function offlineDocument() {
   try {
-    const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(assetURL(OFFLINE_HTML));
+    const cached = await caches.match(assetURL(OFFLINE_HTML), {cacheName: CACHE_NAME});
     if (cached) {
       const body = await cached.blob();
       return new Response(body, {status: 200, statusText: "OK", headers: FALLBACK_HEADERS});
     }
   } catch {}
-  return new Response(MINIMAL_FALLBACK, {status: 200, statusText: "OK", headers: FALLBACK_HEADERS});
+  return Response.error();
 }
 
 async function serveNavigation(request) {
@@ -76,8 +64,7 @@ async function serveNavigation(request) {
 }
 
 async function serveAsset(request, path) {
-  const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(assetURL(path));
+  const cached = await caches.match(assetURL(path), {cacheName: CACHE_NAME});
   if (cached) return cached;
   try {
     return await fetch(request);

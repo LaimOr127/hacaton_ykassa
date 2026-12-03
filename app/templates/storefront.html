@@ -7,9 +7,9 @@
     <title>Заказ из переписки — {{ title }}</title>
     <link rel="stylesheet" href="/static/order.css">
     <link rel="stylesheet" href="/static/shell.css">
-    <script src="/static/order.js" defer></script>
   </head>
   <body class="storefront" data-mode="{{ mode }}" data-shop="{{ slug }}" data-order="{{ order.id if order else '' }}">
+    {% set brand_url = '/s/' ~ slug %}
     {% include "site_header.html" %}
     <main id="main-content" tabindex="-1">
       <div class="store-layout">
@@ -61,7 +61,7 @@
           <p id="notice" role="alert" hidden></p>
           <a href="#order-receipt" class="order-jump" id="order-jump" hidden>К заказу</a>
         </section>
-        <aside id="order-receipt" class="receipt" aria-labelledby="receipt-title">
+        <aside id="order-receipt" class="receipt" tabindex="-1" aria-labelledby="receipt-title">
           <div class="receipt-heading">
             <h2 id="receipt-title">Ваш заказ</h2>
             <span id="order-reference" class="order-reference" hidden></span>
@@ -139,5 +139,6 @@
       </div>
     </main>
     {% include "site_footer.html" %}
+    <script src="/static/order.js" defer></script>
   </body>
 </html>

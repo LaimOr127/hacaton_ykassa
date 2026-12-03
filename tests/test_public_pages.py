@@ -38,6 +38,10 @@ def test_offline_assets_and_frame_policy(tmp_path):
         game = client.get("/static/offline.html")
         assert game.status_code == 200
         assert "frame-ancestors 'self'" in game.headers["content-security-policy"]
+        storefront = client.get("/s/coffee")
+        assert '<a class="brand" href="/s/coffee">' in storefront.text
+        assert 'id="order-receipt" class="receipt" tabindex="-1"' in storefront.text
+        assert storefront.text.index('src="/static/site.js"') < storefront.text.index('src="/static/order.js"')
         for route in ("/s/coffee", "/merchant/login", "/privacy"):
             assert "frame-ancestors 'none'" in client.get(route).headers["content-security-policy"]
 

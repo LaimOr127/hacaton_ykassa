@@ -339,6 +339,7 @@ function documentRow(payment, access, orderId) {
     for (const kind of kinds) {
       const link = document.createElement("a");
       link.href = `/s/${encodeURIComponent(document.body.dataset.shop)}/orders/${orderId}/documents/${payment.attempt_id}/${kind}`;
+      link.download = "";
       link.textContent = `Скачать: ${labels[kind]}`;
       links.append(link);
     }

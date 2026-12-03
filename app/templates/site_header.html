@@ -1,6 +1,6 @@
 <a class="skip-link" href="#main-content">К содержанию</a>
 <header class="masthead site-header">
-  <a class="brand" href="{{ '/start' if not request.state.private_access else '/' }}">Заказ из переписки</a>
+  <a class="brand" href="{{ brand_url|default('/' if request.state.private_access else '/start') }}">Заказ из переписки</a>
   <nav aria-label="Основное меню">
     {% if not request.state.private_access %}
     <a href="/demo"{% if request.url.path == '/demo' %} aria-current="page"{% endif %}>Сценарии</a>
