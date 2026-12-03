@@ -51,6 +51,21 @@ def settings_for(tmp_path, mode="simulated", **overrides):
     return Settings(str(tmp_path / "release.sqlite3"), ORIGIN, mode=mode, setup_key=SETUP, **overrides)
 
 
+def test_only_short_price_lists_expand_automatically(tmp_path):
+    with TestClient(create_app(settings_for(tmp_path)), base_url=ORIGIN) as client:
+        seller = register(client)
+        assert publish(client, seller).status_code == 200
+        assert '<details class="store-menu" open>' in client.get("/s/cleaning").text
+
+        catalog = "sku,title,basis,price_kopecks,area_from,area_to\n" + "".join(
+            f"cleaning,Уборка,area,10000,{area},{area}\n" for area in range(1, 121)
+        )
+        assert publish(client, seller, price=catalog).status_code == 200
+        page = client.get("/s/cleaning").text
+        assert '<details class="store-menu">' in page
+        assert "120–120 м²" in page
+
+
 def test_menu_balance_and_terminal_status_do_not_take_write_lock(tmp_path):
     settings = settings_for(tmp_path)
     with TestClient(create_app(settings), base_url=ORIGIN) as client:

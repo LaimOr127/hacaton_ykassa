@@ -329,6 +329,7 @@ def create_app(settings: Settings | None = None, *, catalog: Catalog = COFFEE, a
                 "account_link": bool(settings.accounts_enabled or identity), "signed_in": bool(owner),
                 "merchant_url": "/merchant" if identity is not None else f"/merchant/login?shop={slug}",
                 "coffee_example": slug == "coffee" and {"breakfast", "vegetarian"} <= view_catalog.products.keys(),
+                "short_menu": sum(max(1, len(item.tiers)) for item in view_catalog.products.values()) <= 4,
                 "cleaning_example": {item.basis for item in view_catalog.products.values()} >= {"area", "fixed"}
                 and {"cleaning", "oven"} <= view_catalog.products.keys(),
                 "order": current, "transcript": transcript, "products": view_catalog.products.values(),

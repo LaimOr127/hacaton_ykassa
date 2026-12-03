@@ -192,6 +192,7 @@ def merchant_routes(merchants, templates, payments, accounts):
         ] if catalog else []
         return templates.TemplateResponse(request, "merchant.html", {
             "slug": slug, "name": owner["name"], "csrf": csrf(token), "error": error, "notice": notice,
+            "enable_setup": not private and bool(settings.setup_key),
             "private": private, "model_connection": merchants.model_summary(slug),
             "account_link": bool(settings.accounts_enabled or private),
             "model_available": merchants.model_connection(slug) is not None,

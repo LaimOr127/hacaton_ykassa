@@ -21,7 +21,7 @@
       <section class="shop-menu{% if coffee_example %} coffee-menu{% endif %}" aria-labelledby="shop-name">
         <div class="menu-copy">
           <h1 id="shop-name">{{ title }}</h1>
-          <details class="store-menu"{% if products|length <= 4 and not transcript %} open{% endif %}>
+          <details class="store-menu"{% if short_menu and not transcript %} open{% endif %}>
             <summary>{{ "Меню завтраков" if coffee_example else "Прайс магазина" }}</summary>
             <ul class="store-menu-list">
               {% for product in products %}
