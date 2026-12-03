@@ -5,6 +5,7 @@
   --ink: #192e29;
   --muted: #4f645c;
   --edge: #c9d4ce;
+  --control-edge: #738479;
   --accent: #195a48;
   --on-accent: #fff;
   --reply: #edf2ee;
@@ -20,6 +21,7 @@
     --ink: #eff5ee;
     --muted: #bbcec0;
     --edge: #516b5e;
+    --control-edge: #859b8d;
     --accent: #a6e0bf;
     --on-accent: #102d21;
     --reply: #253b31;
@@ -36,11 +38,11 @@ body { margin: 0; background: var(--canvas); color: var(--ink); line-height: 1.5
   display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px;
   padding: 12px max(20px, calc((100% - 1160px) / 2));
 }
-.masthead .brand { margin-inline-end: auto; }
+.masthead .brand { margin-inline-end: auto; color: var(--ink); }
 .storefront-header nav { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; }
 .masthead a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
 a { text-underline-offset: .2em; }
-.brand { gap: 10px; color: var(--ink); font-size: 1.08rem; font-weight: 700; text-decoration: none; }
+.brand { gap: 10px; font-size: 1.08rem; font-weight: 700; text-decoration: none; }
 .brand::before {
   content: ""; width: 22px; height: 17px; flex: none;
   border: 3px solid var(--accent); border-radius: 8px 8px 8px 1px;
@@ -83,14 +85,14 @@ label { font-weight: 600; }
 button, .button, textarea { font: inherit; }
 textarea {
   width: 100%; padding: 10px 12px; resize: vertical; min-height: 74px;
-  border: 1px solid var(--edge); border-radius: 6px; color: var(--ink); background: var(--canvas);
+  border: 1px solid var(--control-edge); border-radius: 6px; color: var(--ink); background: var(--canvas);
 }
 button, .button {
   display: inline-block; width: fit-content; max-width: 100%; min-height: 44px;
   padding: 9px 14px; border: 1px solid transparent; border-radius: 6px;
   color: var(--on-accent); background: var(--accent); cursor: pointer; text-decoration: none;
 }
-.secondary, .sample { color: var(--accent); border-color: var(--edge); background: var(--panel); }
+.secondary, .sample { color: var(--accent); border-color: var(--control-edge); background: var(--panel); }
 button:hover:not(:disabled), .button:hover { box-shadow: inset 0 0 0 2px currentColor; }
 .sample { text-align: left; margin-top: 12px; }
 button:disabled { cursor: default; opacity: .65; }
@@ -113,13 +115,13 @@ button:disabled { cursor: default; opacity: .65; }
 #payment-status { margin: 12px 0 0; }
 .payment-hint { color: var(--muted); font-size: .88rem; margin: 8px 0 0; }
 .payment-choice { display: grid; gap: 6px; margin-top: 14px; }
-.payment-choice select { color: var(--ink); background: var(--panel); padding: 8px; min-height: 44px; border: 1px solid var(--edge); border-radius: 6px; font: inherit; }
+.payment-choice select { color: var(--ink); background: var(--panel); padding: 8px; min-height: 44px; border: 1px solid var(--control-edge); border-radius: 6px; font: inherit; }
 #payment-documents summary { font-weight: 650; cursor: pointer; }
 #refresh-documents { margin-top: 12px; }
 .payment-document { border-top: 1px solid var(--edge); padding: 12px 0; }
 .payment-document h4 { margin: 0 0 8px; }
 .payment-document form { margin-top: 10px; }
-.payment-document input, .payment-document select { width: 100%; padding: 8px; min-height: 44px; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; font: inherit; }
+.payment-document input, .payment-document select { width: 100%; padding: 8px; min-height: 44px; color: var(--ink); background: var(--panel); border: 1px solid var(--control-edge); border-radius: 6px; font: inherit; }
 .document-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .document-links a { color: var(--accent); }
 .seller-review {
