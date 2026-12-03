@@ -1,5 +1,3 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · nav: shared header · signature: visible receipt · states: draft, payment and verification · axes: light/grotesk-heavy/warm · posture: left · v2.0.0 */
-/* critique: the structured order reads as a receipt, with the live conversation occupying the central space. */
 @font-face {
   font-family: Manrope;
   font-style: normal;
@@ -19,44 +17,44 @@
 :root {
   color-scheme: light dark;
   --font-body: Manrope, "Segoe UI", Arial, sans-serif;
-  --canvas: #edf3f7;
-  --panel: #fbfdff;
-  --ink: #142438;
-  --muted: #455a70;
-  --edge: #bdcdd9;
-  --control-edge: #637d94;
-  --accent: #a92f1e;
+  --canvas: #f8f6f3;
+  --panel: #fffdfa;
+  --ink: #261f2b;
+  --muted: #625969;
+  --edge: #ded8df;
+  --control-edge: #83758b;
+  --accent: #5933a5;
   --on-accent: #fff;
-  --reply: #e6eef5;
-  --highlight: #d5e5f2;
-  --error: #a32e35;
-  --flash: #f96345;
-  --success: #11614e;
-  --signal: #15263c;
+  --reply: #f1edf5;
+  --highlight: #e6dcf8;
+  --error: #9e2942;
+  --flash: #bb5c82;
+  --success: #18604d;
+  --signal: #34253f;
   --signal-ink: #fff;
-  --glass: #fbfdfff2;
-  --shade: #14243836;
+  --glass: #fffdfaf5;
+  --shade: #35284324;
   font-family: var(--font-body);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #121d2b;
-    --panel: #1b2939;
-    --ink: #edf5fc;
-    --muted: #b3c7d8;
-    --edge: #4c6174;
-    --control-edge: #8ca1b1;
-    --accent: #ffad98;
-    --on-accent: #321712;
-    --reply: #25394d;
-    --highlight: #304c67;
-    --error: #ffb9b9;
-    --flash: #ff8a6f;
-    --success: #9de5c8;
-    --signal: #e1edf7;
-    --signal-ink: #16273a;
-    --glass: #1b2939f5;
-    --shade: #09152291;
+    --canvas: #19161d;
+    --panel: #26212c;
+    --ink: #f6f1f8;
+    --muted: #c6bbcc;
+    --edge: #49404f;
+    --control-edge: #95899e;
+    --accent: #d1b7ff;
+    --on-accent: #2d154d;
+    --reply: #302a38;
+    --highlight: #453357;
+    --error: #ffb1c0;
+    --flash: #f4a1b4;
+    --success: #9ae5c5;
+    --signal: #eee4f6;
+    --signal-ink: #2c2035;
+    --glass: #26212cf5;
+    --shade: #120e1a80;
   }
 }
 
@@ -72,12 +70,13 @@ body { margin: 0; background: var(--canvas); color: var(--ink); line-height: 1.5
 .masthead .brand { margin-inline-end: auto; color: var(--ink); }
 .storefront-header nav { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; }
 .masthead a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
-a { text-underline-offset: .2em; }
+a { color: var(--accent); text-underline-offset: .2em; }
 .brand { gap: 12px; font-size: 1.08rem; font-weight: 700; text-decoration: none; }
 .brand::before {
-  content: ""; width: 22px; height: 17px; flex: none;
-  border: 3px solid var(--accent); border-radius: 8px 8px 8px 1px;
-  box-shadow: inset 0 -4px var(--highlight);
+  content: ""; width: 29px; height: 29px; flex: none; border-radius: 10px 10px 10px 2px;
+  background: linear-gradient(var(--on-accent), var(--on-accent)) 50% 39% / 15px 2px no-repeat,
+              linear-gradient(var(--on-accent), var(--on-accent)) 41% 62% / 9px 2px no-repeat,
+              var(--accent);
 }
 .mode { color: var(--muted); font-size: .9rem; }
 main { width: min(1160px, calc(100% - 48px)); margin: 32px auto 56px; }
@@ -123,7 +122,7 @@ textarea {
 }
 button, .button {
   display: inline-block; width: fit-content; max-width: 100%; min-height: 44px;
-  padding: 8px 16px; border: 1px solid transparent; border-radius: 999px;
+  padding: 8px 16px; border: 1px solid transparent; border-radius: 12px;
   color: var(--on-accent); background: var(--accent); cursor: pointer; text-decoration: none; font-weight: 750;
 }
 .secondary, .sample { color: var(--accent); border-color: var(--control-edge); background: var(--panel); }

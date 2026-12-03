@@ -1,0 +1,245 @@
+.storefront main {
+  width: min(1160px, calc(100% - 48px));
+  margin-block: clamp(24px, 4vw, 48px) 56px;
+}
+
+.storefront .store-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 32px);
+}
+
+.storefront .shop-menu {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  background: var(--panel);
+}
+
+.storefront .menu-copy {
+  padding: clamp(18px, 3.4vw, 38px);
+}
+
+.storefront .shop-menu h1 {
+  margin: 0 0 6px;
+  font-size: clamp(2.1rem, 4.5vw, 4rem);
+  font-weight: 800;
+  text-wrap: initial;
+  overflow-wrap: anywhere;
+}
+
+.storefront .coffee-menu {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  min-height: 220px;
+  background: var(--reply);
+}
+
+.storefront .menu-photo {
+  order: 0;
+  display: block;
+  width: 100%;
+  height: 0;
+  max-height: none;
+  min-height: 100%;
+  aspect-ratio: auto;
+  object-position: center 54%;
+  border-radius: 0 21px 21px 0;
+}
+
+.storefront .store-menu {
+  max-width: 42rem;
+}
+
+.storefront .store-menu summary {
+  min-height: 44px;
+  padding-block: 10px;
+  border-radius: 4px;
+}
+
+.storefront .store-menu-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  padding-block: 6px;
+}
+
+.storefront .store-menu-list ul {
+  grid-column: 1 / -1;
+}
+
+.storefront .store-menu-list span {
+  white-space: nowrap;
+}
+
+.storefront .workspace {
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: clamp(16px, 3vw, 32px);
+}
+
+.storefront .conversation,
+.storefront .receipt {
+  padding: clamp(16px, 3vw, 30px);
+  border-radius: 20px;
+}
+
+.storefront .conversation {
+  min-height: 0;
+}
+
+.storefront .workspace h2 {
+  margin-bottom: 18px;
+  font-size: clamp(1.35rem, 2.4vw, 1.7rem);
+  font-weight: 800;
+}
+
+.storefront .messages {
+  padding: clamp(12px, 2.2vw, 20px);
+  min-height: 9rem;
+  border-radius: 14px;
+  background: var(--canvas);
+  overscroll-behavior: contain;
+}
+
+.storefront .message {
+  padding: 10px 14px;
+  max-width: min(92%, 47ch);
+  border-radius: 4px 14px 14px 14px;
+}
+
+.storefront .customer {
+  border-radius: 14px 4px 14px 14px;
+}
+
+.storefront .sample {
+  margin-top: 10px;
+  border-color: var(--accent);
+}
+
+.storefront #chat {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px 12px;
+  margin-top: 18px;
+}
+
+.storefront #chat label,
+.storefront .chat-privacy {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.storefront #chat textarea {
+  border-radius: 10px;
+}
+
+.storefront #chat textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.storefront #send {
+  border-radius: 10px;
+}
+
+.storefront .receipt {
+  position: relative;
+  border-top: 1px solid var(--edge);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  padding-bottom: clamp(22px, 3vw, 38px);
+}
+
+.storefront .receipt::after {
+  position: absolute;
+  inset: auto -1px -6px;
+  height: 6px;
+  background: linear-gradient(135deg, var(--panel) 50%, transparent 50%) left top / 12px 6px repeat-x,
+    linear-gradient(225deg, var(--panel) 50%, transparent 50%) left top / 12px 6px repeat-x;
+  content: "";
+  pointer-events: none;
+}
+
+.storefront .receipt-heading {
+  flex-wrap: wrap;
+  align-items: center;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.storefront .receipt-heading h2 {
+  margin-bottom: 0;
+}
+
+.storefront .order-reference {
+  overflow-wrap: anywhere;
+}
+
+.storefront #empty {
+  margin-block: 16px;
+  font-size: .95rem;
+}
+
+.storefront .total {
+  padding-top: 14px;
+  font-size: clamp(1.1rem, 2.1vw, 1.45rem);
+}
+
+.storefront .total strong {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.storefront .payment-panel {
+  margin-top: 20px;
+}
+
+.storefront .payment-progress {
+  row-gap: 6px;
+}
+
+@media (max-width: 740px) {
+  .storefront .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .storefront .order-jump {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 12px;
+    color: var(--accent);
+    font-weight: 750;
+  }
+}
+
+@media (max-width: 600px) {
+  .storefront main {
+    width: calc(100% - 24px);
+  }
+
+  .storefront .coffee-menu {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .storefront .menu-photo {
+    height: clamp(104px, 25vw, 150px);
+    min-height: 0;
+    border-radius: 0 0 21px 21px;
+  }
+
+  .storefront .messages {
+    min-height: 0;
+  }
+
+  .storefront #chat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .storefront #send {
+    width: 100%;
+  }
+}

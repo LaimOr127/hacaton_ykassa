@@ -1,9 +1,8 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · nav: progress and status · signature: receipt confirmation · states: navigating, working and verified · axes: light/grotesk-heavy/warm · posture: left · v2.0.0 */
-/* critique: motion indicates an open operation, with a stable fallback for reduced motion. */
-.site-header { padding-inline: max(20px, calc((100% - 1380px) / 2)); }
+.site-header { padding-inline: max(clamp(16px, 4vw, 56px), calc((100% - 1200px) / 2)); }
 .site-header nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
-.site-header nav a { color: var(--ink); font-weight: 700; text-decoration-color: var(--edge); }
-.site-header nav [aria-current] { text-decoration-color: var(--accent); }
+.site-header nav a { color: var(--muted); font-weight: 650; text-decoration: none; }
+.site-header nav [aria-current] { color: var(--accent); text-decoration: underline; }
+.mode { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--edge); border-radius: 999px; font-size: .78rem; }
 .masthead a:hover { text-decoration-color: currentColor; text-decoration-line: underline; }
 .site-footer {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px;
@@ -22,7 +21,7 @@
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
   width: min(460px, calc(100% - 32px)); padding: 12px 16px;
   background: var(--glass); color: var(--ink); box-shadow: 0 12px 36px var(--shade);
-  border-radius: 4px 18px 4px 4px; backdrop-filter: blur(14px);
+  border: 1px solid var(--edge); border-radius: 16px; backdrop-filter: blur(14px);
 }
 .privacy-notice p { flex: 1 1 240px; margin: 0; font-size: .875rem; }
 .privacy-notice a { color: var(--accent); }

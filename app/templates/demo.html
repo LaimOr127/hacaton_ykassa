@@ -11,33 +11,28 @@
 <body class="studio">
   {% include "site_header.html" %}
   <main id="main-content" tabindex="-1" class="demo-index">
-    <h1>Два бизнеса.<br>Один способ заказать.</h1>
-    <p class="demo-context">Примеры на демонстрационных прайсах.</p>
-    <article class="demo-case breakfast-case">
-      <div>
-        <h2>Кофейня «Утро»</h2>
-        <p>Закажите 20 завтраков. Попросите заменить два обычных на вегетарианские и проверьте, как изменится итог.</p>
-        <p class="demo-total"><s>7 250 ₽</s> <strong>7 350 ₽</strong></p>
-        <a class="button" href="/s/{{ shop }}">Заказать завтраки</a>
-      </div>
-      <img src="/static/coffee-breakfast.webp" width="960" height="600" alt="Круассан и чашка кофе">
-    </article>
-    <article class="demo-case cleaning-case">
-      <div>
-        <h2>Уборка по площади</h2>
-        <p>Попросите убрать квартиру 58 м² и почистить духовку. При предоплате 30% стоимость уборки и остаток видны отдельно.</p>
-        {% if cleaning %}
-        <a class="button" href="/s/{{ cleaning.merchant_id }}">Открыть витрину клининга</a>
-        {% else %}
-        <a class="button" href="/merchant/login#setup-heading">Подключить свой прайс</a>
-        {% endif %}
-      </div>
-      <dl>
-        <div><dt>Тариф за 51–70 м²</dt><dd>4 500 ₽</dd></div>
-        <div><dt>Чистка духовки</dt><dd>800 ₽</dd></div>
-        <div><dt>Предоплата по сценарию</dt><dd>1 590 ₽</dd></div>
-      </dl>
-    </article>
+    <header class="demo-heading"><h1>Сценарии заказа</h1><p>Проверьте, как агент пересчитывает заказ в кофейне или рассчитывает предоплату за уборку.</p></header>
+    <div class="demo-grid">
+      <article class="demo-case">
+        <img src="/static/coffee-breakfast.webp" width="960" height="600" alt="">
+        <div class="case-copy">
+          <h2>Кофейня «Утро»</h2>
+          <p>Закажите 20 завтраков и замените два обычных на вегетарианские.</p>
+          <dl><div><dt>Первый расчёт</dt><dd>7 250 ₽</dd></div><div><dt>После замены</dt><dd>7 350 ₽</dd></div></dl>
+          <a class="button" href="/s/{{ shop }}">Заказать завтраки</a>
+        </div>
+      </article>
+      <article class="demo-case">
+        <img src="/static/cleaning-still.webp" width="960" height="640" alt="">
+        <div class="case-copy">
+          <h2>Уборка по площади</h2>
+          <p>Закажите уборку квартиры 58 м² за 4 500 ₽ и чистку духовки за 800 ₽.</p>
+          <dl><div><dt>Стоимость уборки</dt><dd>5 300 ₽</dd></div><div><dt>Предоплата 30%</dt><dd>1 590 ₽</dd></div></dl>
+          {% if cleaning %}<a class="button" href="/s/{{ cleaning.merchant_id }}">Открыть витрину клининга</a>
+          {% else %}<a class="button" href="/merchant/login#setup-heading">Подключить свой прайс</a>{% endif %}
+        </div>
+      </article>
+    </div>
   </main>
   {% include "site_footer.html" %}
 </body>
