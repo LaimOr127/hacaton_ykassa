@@ -20,7 +20,7 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m ruff check app tests scripts
       - run: node --check app/static/order.js
-      - run: node --test tests/test_order_ui.mjs
+      - run: node --test tests/test_order_ui.mjs tests/test_navigation_worker.mjs
       - run: node --check app/static/merchant.js
       - run: node --check app/static/account.js
       - run: node --check app/static/account-max.js
