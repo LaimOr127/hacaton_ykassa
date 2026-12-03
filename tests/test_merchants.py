@@ -78,6 +78,74 @@ def settings(tmp_path):
     return Settings(str(tmp_path / "merchants.sqlite3"), ORIGIN, setup_key=SETUP, default_owner_code=OWNER)
 
 
+def test_coffee_first_login_from_storefront_uses_owner_code_without_setup_key(settings):
+    settings = replace(settings, setup_key="")
+    origin_headers = {"Origin": ORIGIN}
+    with TestClient(create_app(settings), base_url=ORIGIN) as client:
+        storefront = client.get("/").text
+        assert 'href="/merchant/login?shop=coffee">Кабинет продавца</a>' in storefront
+        path = "/merchant/login?shop=coffee"
+        entry = client.get(path)
+        assert 'name="slug" value="coffee"' in entry.text
+        assert "Первый вход по коду владельца активирует кабинет" in entry.text
+        assert "Попросите администратора включить регистрацию" in entry.text
+
+        def sign_in(page, code):
+            return client.post("/merchant/login", data={
+                "token": form_token(page.text), "slug": "coffee", "code": code,
+            }, headers=origin_headers)
+
+        rejected = sign_in(entry, "fixture-incorrect-owner")
+        assert rejected.status_code == 401
+        assert "Первый вход по коду владельца активирует кабинет" in rejected.text
+        blocked = client.post("/merchant/register", data={
+            "token": form_token(rejected.text), "setup": SETUP, "slug": "cleaning",
+            "name": "Чистый дом", "code": OWNER,
+        }, headers=origin_headers)
+        assert blocked.status_code == 403
+
+        entered = sign_in(blocked, OWNER)
+        assert entered.status_code == 200 and entered.url.path == "/merchant"
+        assert "<h1>Кофейня «Утро»</h1>" in entered.text
+        assert client.get(path).url.path == "/merchant"
+        new_code = "fixture-updated-coffee-owner"
+        changed = client.post("/merchant/access/revoke", data={
+            "token": form_token(entered.text), "current_code": OWNER, "new_code": new_code,
+        }, headers=origin_headers)
+        assert changed.status_code == 200
+        assert client.post("/merchant/logout", data={
+            "token": form_token(changed.text),
+        }, headers=origin_headers).status_code == 200
+        assert sign_in(client.get(path), OWNER).status_code == 401
+        assert sign_in(client.get(path), new_code).url.path == "/merchant"
+
+
+def test_create_store_from_existing_seller_dashboard(settings):
+    origin_headers = {"Origin": ORIGIN}
+    with TestClient(create_app(settings), base_url=ORIGIN) as client:
+        login = client.get("/merchant/login?shop=coffee")
+        dashboard = client.post("/merchant/login", data={
+            "token": form_token(login.text), "slug": "coffee", "code": OWNER,
+        }, headers=origin_headers)
+        assert dashboard.status_code == 200 and dashboard.url.path == "/merchant"
+        assert 'href="/merchant/login#setup-heading" class="button">Создать магазин</a>' in dashboard.text
+        form = client.get("/merchant/login#setup-heading")
+        assert 'id="setup-heading"' in form.text
+        assert 'action="/merchant/register"' in form.text
+        new_store = {"slug": "cleaning", "name": "Чистый дом", "code": OWNER}
+        denied = client.post("/merchant/register", data={
+            **new_store, "setup": "wrong-setup", "token": form_token(form.text),
+        }, headers=origin_headers)
+        assert denied.status_code == 403
+        created = client.post("/merchant/register", data={
+            **new_store, "setup": SETUP, "token": form_token(denied.text),
+        }, headers=origin_headers)
+        assert created.status_code == 200 and created.url.path == "/merchant"
+        assert "<h1>Чистый дом</h1>" in created.text
+        assert publish(client, form_token(created.text)).status_code == 200
+        assert client.get("/s/cleaning").status_code == 200
+
+
 def test_onboard_two_merchants_and_keep_buyer_sessions_isolated(settings):
     app = create_app(settings)
     with TestClient(app, base_url=ORIGIN) as seller:

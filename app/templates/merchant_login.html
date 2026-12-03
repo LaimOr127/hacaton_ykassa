@@ -33,18 +33,24 @@
     <div class="access-grid">
       <section class="workspace-panel" aria-labelledby="login-heading">
         <h2 id="login-heading">Войти в магазин</h2>
+        {% if first_default_login %}
+        <p class="hint">
+          {% if activation_enabled %}Первый вход по коду владельца активирует кабинет кофейни.
+          {% else %}Для первого входа в кофейню попросите администратора настроить код владельца.{% endif %}
+        </p>
+        {% endif %}
         <form method="post" action="/merchant/login">
           <input type="hidden" name="token" value="{{ csrf }}">
           <label for="login-slug">Адрес магазина</label>
-          <input id="login-slug" name="slug" required minlength="3" maxlength="32" autocomplete="username">
+          <input id="login-slug" name="slug" value="{{ login_slug }}" required minlength="3" maxlength="32" autocomplete="username">
           <label for="login-code">Код владельца</label>
           <input id="login-code" name="code" type="password" required maxlength="128" autocomplete="current-password">
           <button>Войти</button>
         </form>
       </section>
-      {% if enable_setup %}
       <section class="workspace-panel" aria-labelledby="setup-heading">
-        <h2 id="setup-heading">Подключить магазин</h2>
+        <h2 id="setup-heading" tabindex="-1">Подключить магазин</h2>
+        {% if enable_setup %}
         <p>После регистрации загрузите прайс и получите адрес витрины.</p>
         <form method="post" action="/merchant/register">
           <input type="hidden" name="token" value="{{ csrf }}">
@@ -59,8 +65,10 @@
           <input id="setup-code" name="setup" type="password" required maxlength="256" autocomplete="off">
           <button>Создать магазин</button>
         </form>
+        {% else %}
+        <p>Попросите администратора включить регистрацию магазинов и выдать код подключения.</p>
+        {% endif %}
       </section>
-      {% endif %}
     </div>
     {% endif %}
   </main>

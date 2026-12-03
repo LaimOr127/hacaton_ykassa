@@ -22,7 +22,10 @@
         <p class="hint">Кабинет продавца</p>
         <h1>{{ name }}</h1>
       </div>
-      {% if catalog_ready %}<a href="/s/{{ slug }}" class="button">Открыть витрину</a>{% endif %}
+      <div class="catalog-tools">
+        {% if catalog_ready %}<a href="/s/{{ slug }}" class="button">Открыть витрину</a>{% endif %}
+        {% if not private %}<a href="/merchant/login#setup-heading" class="button">Создать магазин</a>{% endif %}
+      </div>
     </div>
     <nav class="section-nav" aria-label="Разделы кабинета">
       <a href="#orders">Заказы</a><a href="#catalog">Прайс и предоплата</a><a href="#connection">Оплата</a>

@@ -9,9 +9,10 @@
     <script src="/static/order.js" defer></script>
   </head>
   <body data-mode="{{ mode }}" data-shop="{{ slug }}" data-order="{{ order.id if order else '' }}">
-    <header class="masthead">
+    <header class="masthead storefront-header">
       <a href="/s/{{ slug }}" class="brand">{{ title }}</a>
       {% if account_link %}<a href="/account">{{ "Мои заказы" if signed_in else "Войти" }}</a>{% endif %}
+      <a href="{{ merchant_url }}">Кабинет продавца</a>
       {% if mode == "simulated" %}<span class="mode">Симуляция оплаты</span>{% endif %}
     </header>
     <main>

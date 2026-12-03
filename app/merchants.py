@@ -141,11 +141,26 @@ class Merchants:
             if not created:
                 raise ValueError("Этот адрес магазина уже занят.")
 
-    def valid_code(self, slug: str, code: str) -> str | None:
+    def valid_code(self, slug: str, code: str, *, activate_default: bool = False) -> str | None:
         if not SLUG.fullmatch(slug) or not 16 <= len(code) <= 128:
             return None
         with self.store.read() as db:
             row = db.execute("SELECT owner_hash FROM merchants WHERE slug = ?", (slug,)).fetchone()
+        if (
+            row is None and activate_default and slug == self.default.merchant_id
+            and self.settings.default_owner_code
+            and hmac.compare_digest(code.encode(), self.settings.default_owner_code.encode())
+        ):
+            hashed = hash_code(code)
+            with self.store.transaction() as db:
+                created = db.execute(
+                    """INSERT INTO merchants(slug, name, owner_hash) VALUES (?, ?, ?)
+                       ON CONFLICT(slug) DO NOTHING""",
+                    (slug, self.default.title, hashed),
+                ).rowcount
+            if created:
+                return hashed
+            return self.valid_code(slug, code)
         saved = row["owner_hash"] if row else "0" * 32 + ":" + "0" * 128
         actual = hash_code(code, bytes.fromhex(saved.split(":")[0]))
         return saved if row is not None and hmac.compare_digest(saved, actual) else None

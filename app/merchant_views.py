@@ -82,16 +82,20 @@ def merchant_routes(merchants, templates, payments, accounts):
                 raise OrderError(403, "merchant_not_assigned", "Доступ к магазину изменился.")
         return validate
 
-    def entrance(request, message="", status=200):
+    def entrance(request, message="", status=200, *, login_slug=None):
         if private:
             slug, token = assignment(request)
             return templates.TemplateResponse(request, "merchant_login.html", {
                 "private": True, "assigned_slug": slug, "csrf": csrf(token), "error": message,
             }, status_code=status)
         token = secrets.token_urlsafe(32)
+        login_slug = login_slug if login_slug is not None else merchants.default.merchant_id
+        first_default_login = login_slug == merchants.default.merchant_id and not registered(login_slug)
         response = templates.TemplateResponse(request, "merchant_login.html", {
             "csrf": csrf(token), "enable_setup": bool(settings.setup_key), "error": message,
             "accounts_enabled": settings.accounts_enabled, "has_account": bool(request.state.account),
+            "login_slug": login_slug, "first_default_login": first_default_login,
+            "activation_enabled": bool(settings.default_owner_code),
         }, status_code=status)
         response.set_cookie(entry_cookie, token, max_age=900, httponly=True, secure=settings.secure, samesite="strict")
         return response
@@ -223,10 +227,18 @@ def merchant_routes(merchants, templates, payments, accounts):
     mount_order_routes(router, merchants, templates, payments, manager, guard_for)
 
     @router.get("/login")
-    def login_page(request: Request):
+    def login_page(request: Request, shop: Annotated[str | None, Query(pattern=r"^[a-z][a-z0-9-]{2,31}$")] = None):
         if private and registered(assignment(request)[0]):
             return RedirectResponse("/merchant", status_code=303)
-        return entrance(request)
+        if not private and shop:
+            try:
+                current_slug, _ = manager(request)
+            except OrderError:
+                pass
+            else:
+                if current_slug == shop:
+                    return RedirectResponse("/merchant", status_code=303)
+        return entrance(request, login_slug=shop)
 
     @router.post("/login")
     def login(request: Request, token: Annotated[str, Form(max_length=128)], slug: Annotated[str, Form(max_length=32)],
@@ -236,11 +248,11 @@ def merchant_routes(merchants, templates, payments, accounts):
         slug = slug.strip().lower()
         begin(request, token, slug)
         try:
-            verified = merchants.valid_code(slug, code)
+            verified = merchants.valid_code(slug, code, activate_default=True)
         except ValueError as error:
-            return entrance(request, str(error), 503)
+            return entrance(request, str(error), 503, login_slug=slug)
         if not verified:
-            return entrance(request, "Проверьте адрес магазина и код доступа.", 401)
+            return entrance(request, "Проверьте адрес магазина и код доступа.", 401, login_slug=slug)
         return make_session(request, slug, verified)
 
     @router.post("/register")
