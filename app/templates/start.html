@@ -3,8 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#edf3f7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121d2b" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Оформление заказов из переписки с расчётом по прайсу и оплатой через ЮKassa.">
   <link rel="preload" href="/static/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <title>Заказ из переписки · Интегратор</title>
@@ -16,23 +14,30 @@
   {% include "site_header.html" %}
   <main id="main-content" tabindex="-1">
     <section class="studio-hero" aria-labelledby="studio-title">
-      <img class="studio-render" src="/static/order-studio.webp" width="615" height="565" alt="" fetchpriority="high">
-      <div class="studio-sheen" aria-hidden="true"></div>
       <div class="studio-intro">
-        <h1 id="studio-title">Заказ из<br>переписки</h1>
-        <p>Покупатель пишет, агент собирает заказ, ЮKassa принимает оплату.</p>
+        <h1 id="studio-title">От сообщения<br><em>до оплаты.</em></h1>
+        <p>Покупатель описывает заказ в чате. Агент подбирает позиции из вашего прайса и готовит оплату через ЮKassa.</p>
         <div class="studio-actions">
           <a class="button" href="/s/{{ shop }}">Попробовать в кофейне</a>
-          <a class="plain-link" href="/demo">Сценарии для жюри</a>
+          <a href="/demo">Сценарии для жюри</a>
         </div>
       </div>
+      <figure class="order-example" aria-label="Пример расчёта по сообщению покупателя">
+        <blockquote>«20 завтраков, из них<br>5 вегетарианских»</blockquote>
+        <figcaption class="example-slip">
+          <span class="slip-shop">Кофейня «Утро»</span>
+          <dl>
+            <div><dt>Обычный завтрак × 15</dt><dd>5 250 ₽</dd></div>
+            <div><dt>Вегетарианский × 5</dt><dd>2 000 ₽</dd></div>
+            <div class="slip-sum"><dt>Итого</dt><dd>7 250 ₽</dd></div>
+          </dl>
+        </figcaption>
+      </figure>
     </section>
     <section class="order-strip" aria-label="Как оформляется заказ">
-      <blockquote>«20 завтраков,<br>из них 5 вегетарианских»</blockquote>
-      <div class="order-strip-line" aria-hidden="true"></div>
-      <p>15 обычных + 5 вегетарианских<br><strong>7 250 ₽</strong></p>
-      <div class="order-strip-line" aria-hidden="true"></div>
-      <p>Покупатель подтверждает сумму<br><strong>Оплата через ЮKassa</strong></p>
+      <div><h2>Переписка</h2><p>Покупатель уточняет состав обычным сообщением.</p></div>
+      <div><h2>Расчёт</h2><p>Сервер пересчитывает сумму и предоплату по прайсу продавца.</p></div>
+      <div><h2>Оплата</h2><p>Покупатель подтверждает заказ. После оплаты продавец видит результат в кабинете.</p></div>
     </section>
   </main>
   {% include "site_footer.html" %}

@@ -1,3 +1,39 @@
+{% macro new_credentials() -%}
+<label for="new-username">Новый логин</label>
+<input id="new-username" name="username" required minlength="3" maxlength="40" autocomplete="username"
+       aria-describedby="login-help" autocapitalize="none">
+<p id="login-help" class="hint">Латинские буквы, цифры, точка, дефис и подчёркивание.</p>
+<label for="new-password">Новый пароль</label>
+<input id="new-password" name="password" required type="password" minlength="12" maxlength="128" autocomplete="new-password"
+       aria-describedby="password-help">
+<p id="password-help" class="hint">Не менее 12 символов.</p>
+{%- endmacro %}
+
+{% macro provider_forms() -%}
+<div class="account-providers">
+  {% for id, name in providers.items() %}
+  <form action="/account/oauth/{{ id }}" method="post" data-social-login>
+    <input type="hidden" name="token" value="{{ browser_csrf }}">
+    <button class="secondary">{{ name }}</button>
+  </form>
+  {% endfor %}
+  {% if max_enabled %}
+  <form action="/account/max" method="post">
+    <input type="hidden" name="token" value="{{ browser_csrf }}">
+    <button class="secondary">MAX</button>
+  </form>
+  {% endif %}
+</div>
+<p id="social-status" class="hint" role="status"></p>
+{% if email_ready %}
+<form action="/account/email" method="post">
+  <input type="hidden" name="token" value="{{ browser_csrf }}">
+  <label for="account-email">Электронная почта</label>
+  <input id="account-email" type="email" name="email" required maxlength="254" autocomplete="email">
+  <button class="secondary">Отправить ссылку для входа</button>
+</form>
+{% endif %}
+{%- endmacro %}
 <!doctype html>
 <html lang="ru">
 <head>
@@ -9,18 +45,17 @@
   <link rel="stylesheet" href="/static/merchant.css">
   {% if providers %}<script src="/static/account.js" defer></script>{% endif %}
 </head>
-<body class="merchant">
+<body class="merchant{% if not logged_in %} signin-page{% endif %}">
   <a class="skip-link" href="#main-content">К содержанию</a>
   <header class="masthead">
     <a class="brand" href="/">Заказ из переписки</a>
     {% if logged_in %}<a href="/merchant">Кабинет продавца</a>{% endif %}
   </header>
-  <main{% if not logged_in %} class="account-entry"{% endif %} id="main-content" tabindex="-1">
-    <h1>{{ "Мои заказы" if logged_in else "Войти" }}</h1>
-    {% if not logged_in %}<p class="hint">Сведения о данных для регистрации и входа доступны в разделе <a href="/privacy">«Данные и cookie»</a>.</p>{% endif %}
+  {% if logged_in %}
+  <main id="main-content" tabindex="-1">
+    <h1>Мои заказы</h1>
     {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
     {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-    {% if logged_in %}
     <div class="access-grid">
       <section class="workspace-panel" aria-labelledby="history-title">
         <h2 id="history-title">История заказов</h2>
@@ -67,71 +102,68 @@
         {% endif %}
       </section>
     </div>
-    {% endif %}
     {% if local %}
     <div class="access-grid account-methods">
-      {% if not logged_in or not username %}
+      {% if not username %}
       <section class="workspace-panel" aria-labelledby="password-title">
         <h2 id="password-title">Логин и пароль</h2>
-        {% if not logged_in %}
-        <form action="/account/password/login" method="post">
-          <input type="hidden" name="token" value="{{ browser_csrf }}">
-          <label for="login-username">Логин</label>
-          <input id="login-username" name="username" required maxlength="40" autocomplete="username" autocapitalize="none">
-          <label for="login-password">Пароль</label>
-          <input id="login-password" name="password" required type="password" maxlength="128" autocomplete="current-password">
-          <button>Войти</button>
-        </form>
-        {% endif %}
-        <details{% if logged_in %} open{% endif %}>
-          <summary>{{ "Добавить логин и пароль" if logged_in else "Создать учётную запись" }}</summary>
-          <form action="{{ '/account/password/add' if logged_in else '/account/password/register' }}" method="post">
+        <details open>
+          <summary>Добавить логин и пароль</summary>
+          <form action="/account/password/add" method="post">
             <input type="hidden" name="token" value="{{ browser_csrf }}">
-            <label for="new-username">Новый логин</label>
-            <input id="new-username" name="username" required minlength="3" maxlength="40" autocomplete="username"
-                   aria-describedby="login-help" autocapitalize="none">
-            <p id="login-help" class="hint">Латинские буквы, цифры, точка, дефис и подчёркивание.</p>
-            <label for="new-password">Новый пароль</label>
-            <input id="new-password" name="password" required type="password" minlength="12" maxlength="128" autocomplete="new-password"
-                   aria-describedby="password-help">
-            <p id="password-help" class="hint">Не менее 12 символов.</p>
-            <button>{{ "Добавить" if logged_in else "Зарегистрироваться" }}</button>
+            {{ new_credentials() }}
+            <button>Добавить</button>
           </form>
         </details>
       </section>
       {% endif %}
       {% if providers or email_ready or max_enabled %}
       <section class="workspace-panel" aria-labelledby="social-title">
-        <h2 id="social-title">{{ "Добавить способ входа" if logged_in else "Другие способы входа" }}</h2>
-        {% if logged_in %}<p>Подключённым способом можно будет открыть этот же аккаунт на другом устройстве.</p>{% endif %}
-        <div class="account-providers">
-          {% for id, name in providers.items() %}
-          <form action="/account/oauth/{{ id }}" method="post" data-social-login>
-            <input type="hidden" name="token" value="{{ browser_csrf }}">
-            <button class="secondary">{{ name }}</button>
-          </form>
-          {% endfor %}
-          {% if max_enabled %}
-          <form action="/account/max" method="post">
-            <input type="hidden" name="token" value="{{ browser_csrf }}">
-            <button class="secondary">MAX</button>
-          </form>
-          {% endif %}
-        </div>
-        <p id="social-status" class="hint" role="status"></p>
-        {% if email_ready %}
-        <form action="/account/email" method="post">
-          <input type="hidden" name="token" value="{{ browser_csrf }}">
-          <label for="account-email">Электронная почта</label>
-          <input id="account-email" type="email" name="email" required maxlength="254" autocomplete="email">
-          <button class="secondary">Отправить ссылку для входа</button>
-        </form>
-        {% endif %}
+        <h2 id="social-title">Добавить способ входа</h2>
+        <p>Подключённым способом можно будет открыть этот же аккаунт на другом устройстве.</p>
+        {{ provider_forms() }}
       </section>
       {% endif %}
     </div>
     {% endif %}
   </main>
+  {% else %}
+  <main class="signin-main" id="main-content" tabindex="-1">
+    <section class="signin-panel" aria-labelledby="signin-title">
+      <header class="signin-head">
+        <h1 id="signin-title">Войти в аккаунт</h1>
+        <p class="hint">Войдите, чтобы открыть заказы на этом и других устройствах.</p>
+      </header>
+      {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      {% if local %}
+      <form action="/account/password/login" method="post" class="signin-form">
+        <input type="hidden" name="token" value="{{ browser_csrf }}">
+        <label for="login-username">Логин</label>
+        <input id="login-username" name="username" required maxlength="40" autocomplete="username" autocapitalize="none">
+        <label for="login-password">Пароль</label>
+        <input id="login-password" name="password" required type="password" maxlength="128" autocomplete="current-password">
+        <button>Войти</button>
+      </form>
+      <details class="signin-register">
+        <summary>Создать учётную запись</summary>
+        <form action="/account/password/register" method="post" class="signin-form">
+          <input type="hidden" name="token" value="{{ browser_csrf }}">
+          {{ new_credentials() }}
+          <button>Зарегистрироваться</button>
+        </form>
+      </details>
+      {% if providers or email_ready or max_enabled %}
+      <section class="signin-alt" aria-labelledby="social-title">
+        <h2 id="social-title">Другие способы входа</h2>
+        {{ provider_forms() }}
+      </section>
+      {% endif %}
+      {% endif %}
+      <p class="signin-fineprint hint">Сведения о данных для регистрации и входа доступны в разделе <a href="/privacy">«Данные и cookie»</a>.</p>
+    </section>
+  </main>
+  {% endif %}
   {% include "site_footer.html" %}
 </body>
 </html>
