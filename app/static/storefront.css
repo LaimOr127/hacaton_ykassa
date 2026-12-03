@@ -1,5 +1,4 @@
 .storefront main {
-  width: min(1160px, calc(100% - 48px));
   margin-block: clamp(24px, 4vw, 48px) 56px;
 }
 
@@ -217,10 +216,6 @@
 }
 
 @media (max-width: 600px) {
-  .storefront main {
-    width: calc(100% - 24px);
-  }
-
   .storefront .coffee-menu {
     grid-template-columns: minmax(0, 1fr);
   }

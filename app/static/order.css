@@ -17,6 +17,9 @@
 :root {
   color-scheme: light dark;
   --font-body: Manrope, "Segoe UI", Arial, sans-serif;
+  --page-max: 80rem;
+  --page-gutter: clamp(12px, 3vw, 48px);
+  --page-width: min(var(--page-max), calc(100% - var(--page-gutter) - var(--page-gutter)));
   --canvas: #f8f6f3;
   --panel: #fffdfa;
   --ink: #261f2b;
@@ -65,7 +68,7 @@ body { margin: 0; background: var(--canvas); color: var(--ink); line-height: 1.5
 .masthead {
   background: var(--panel); border-bottom: 1px solid var(--edge);
   display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px;
-  padding: 12px max(20px, calc((100% - 1160px) / 2));
+  padding: 12px max(var(--page-gutter), calc((100% - var(--page-max)) / 2));
 }
 .masthead .brand { margin-inline-end: auto; color: var(--ink); }
 .storefront-header nav { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; }
@@ -79,7 +82,7 @@ a { color: var(--accent); text-underline-offset: .2em; }
               var(--accent);
 }
 .mode { color: var(--muted); font-size: .9rem; }
-main { width: min(1160px, calc(100% - 48px)); margin: 32px auto 56px; }
+main { width: var(--page-width); margin: 32px auto 56px; }
 h1 { min-width: 0; margin: 0 0 24px; font-size: clamp(2rem, 4vw, 3.3rem); line-height: 1.08; letter-spacing: -.055em; overflow-wrap: break-word; text-wrap: balance; }
 h2 { margin: 0 0 20px; font-size: 1.4rem; line-height: 1.25; letter-spacing: -.025em; }
 .store-layout {
@@ -170,8 +173,9 @@ button:active:not(:disabled), .button:active { transform: translateY(1px); }
 }
 
 @media (max-width: 720px) {
-  main { width: calc(100% - 24px); margin: 24px auto; }
-  .masthead, .conversation, .receipt { padding: 16px; }
+  main { margin: 24px auto; }
+  .masthead { padding-block: 16px; }
+  .conversation, .receipt { padding: 16px; }
   .storefront-header { gap: 0 12px; }
   .storefront-header nav { flex-basis: 100%; }
   .menu-photo { max-height: 115px; }

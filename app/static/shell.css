@@ -1,4 +1,3 @@
-.site-header { padding-inline: max(clamp(16px, 4vw, 56px), calc((100% - 1200px) / 2)); }
 .site-header nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
 .site-header nav a { color: var(--muted); font-weight: 650; text-decoration: none; }
 .site-header nav [aria-current] { color: var(--accent); text-decoration: underline; }
@@ -6,7 +5,7 @@
 .masthead a:hover { text-decoration-color: currentColor; text-decoration-line: underline; }
 .site-footer {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px;
-  width: min(1160px, calc(100% - 48px)); margin: 32px auto 20px; padding-block: 16px;
+  width: var(--page-width); margin: 32px auto 20px; padding-block: 16px;
   border-top: 1px solid var(--edge);
 }
 .site-footer a, .chat-privacy { color: var(--muted); }
@@ -71,7 +70,11 @@
 @media (max-width: 760px) {
   .site-header nav { order: 2; flex-basis: 100%; column-gap: 16px; }
   .activity { right: 50%; transform: translateX(50%); width: max-content; }
-  .site-footer { width: calc(100% - 24px); }
+}
+@media (max-width: 26rem) {
+  .site-header { gap: 0 8px; padding-block: 6px; }
+  .site-header .brand { gap: 8px; font-size: 1rem; }
+  .site-header nav { column-gap: 12px; font-size: .94rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
