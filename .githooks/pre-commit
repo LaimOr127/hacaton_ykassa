@@ -5,6 +5,11 @@ if git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env($|\.)'
     echo 'Уберите файл с локальными секретами из коммита.' >&2
     exit 1
 fi
+if git diff --cached --no-ext-diff --no-color --diff-filter=ACMR -U0 |
+    grep -Eq '^\+.*AAEAC[A-Za-z0-9_-]{32,}'; then
+    echo 'В новых строках найден возможный MCP-токен ЮKassa.' >&2
+    exit 1
+fi
 if git diff --cached --name-only --diff-filter=ACMR | grep -Eq '^(app|tests)/.*\.py$'; then
     if [ -x .venv/Scripts/python.exe ]; then
         .venv/Scripts/python.exe -m ruff check app tests
