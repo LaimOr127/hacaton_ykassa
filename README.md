@@ -66,7 +66,7 @@ docker compose --env-file .env.hackathon -p orders-hackathon up --build -d --wai
 Для локальных проверок используйте Python 3.13.
 
 ```sh
-python -m pip install -r requirements-dev.txt
+python -m pip install -r requirements.txt pytest==9.0.2 ruff==0.14.14 pyyaml==6.0.3
 python -m pytest -q
 python -m ruff check app tests scripts
 git config core.hooksPath .githooks

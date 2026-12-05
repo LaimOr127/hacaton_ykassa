@@ -1,4 +1,4 @@
-# Generated from requirements.in for Python 3.13.
+# Runtime dependencies for Python 3.13.
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0

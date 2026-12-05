@@ -16,8 +16,8 @@ jobs:
         with:
           python-version: '3.13'
           cache: pip
-          cache-dependency-path: requirements-dev.txt
-      - run: python -m pip install -r requirements-dev.txt
+          cache-dependency-path: requirements.txt
+      - run: python -m pip install -r requirements.txt pytest==9.0.2 ruff==0.14.14 pyyaml==6.0.3
       - run: python -m ruff check app tests scripts
       - run: node --check app/static/order.js
       - run: node --test tests/test_order_ui.mjs tests/test_navigation_worker.mjs
