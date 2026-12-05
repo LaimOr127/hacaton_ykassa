@@ -99,7 +99,7 @@ def create_app(settings: Settings | None = None, *, catalog: Catalog = COFFEE, a
         token = merchants.token(slug, db)
         if not token:
             return None
-        connector = YooKassa(token)
+        connector = YooKassa(token, profile=settings.mcp_profile)
         connector.pool = pool
         return connector
 

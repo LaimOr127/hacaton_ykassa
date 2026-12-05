@@ -198,7 +198,7 @@ class Merchants:
         if slug != self.default.merchant_id and self.settings.mcp_token and hmac.compare_digest(token, self.settings.mcp_token):
             raise ValueError("Этот токен уже используется другим магазином.")
         try:
-            candidate = YooKassa(token)
+            candidate = YooKassa(token, profile=self.settings.mcp_profile)
             candidate.pool = self.mcp_pool
             ready = candidate.check()
             anchored_payment = None

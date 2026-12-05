@@ -8,11 +8,15 @@ import pytest
 from app import gateway
 
 
-def test_mcp_sdk_calls_official_payment_tools(monkeypatch):
+@pytest.mark.parametrize(("profile", "endpoint"), [
+    ("standard", "https://mcp.yookassa.ru"),
+    ("hackathon", "https://mcp.yookassa.ru/hackathon"),
+])
+def test_mcp_sdk_calls_official_payment_tools(monkeypatch, profile, endpoint):
     calls = []
 
     def fake_mcp(request):
-        assert str(request.url) == "https://mcp.yookassa.ru"
+        assert str(request.url) == endpoint
         assert request.headers["authorization"] == "Bearer test-token-placeholder"
         assert request.method == "POST"
         rpc = json.loads(request.content)
@@ -59,7 +63,7 @@ def test_mcp_sdk_calls_official_payment_tools(monkeypatch):
                 yield streams
 
     monkeypatch.setattr(gateway, "streamable_http_client", local_transport)
-    provider = gateway.YooKassa("test-token-placeholder")
+    provider = gateway.YooKassa("test-token-placeholder", profile=profile)
     assert provider.check() is True
     payment = provider.create(735_000, "attempt-123")
     assert payment.status == "pending"
@@ -122,7 +126,11 @@ def test_transport_distinguishes_unsubmitted_create_and_invalid_read(monkeypatch
         assert not isinstance(recorded.value, gateway.PaymentNotSent)
 
 
-def test_invoice_cart_and_read_only_mcp_tools(monkeypatch):
+@pytest.mark.parametrize(("profile", "payments_tool", "refunds_tool", "cursor"), [
+    ("standard", "get_payments_list", "get_refunds_list", "next_cursor"),
+    ("hackathon", "get_payments", "get_refunds", "cursor"),
+])
+def test_invoice_cart_and_read_only_mcp_tools(monkeypatch, profile, payments_tool, refunds_tool, cursor):
     calls = []
     amount = {"value": "1590.00", "currency": "RUB"}
     payment = {"id": "payment-found", "status": "succeeded", "amount": amount, "description": "Order attempt-1"}
@@ -134,18 +142,19 @@ def test_invoice_cart_and_read_only_mcp_tools(monkeypatch):
 
     class ToolSession:
         async def list_tools(self):
-            return SimpleNamespace(tools=[SimpleNamespace(name=name) for name in gateway.YOO_TOOLS])
+            names = (set(gateway.YOO_TOOLS) - {"get_payments_list", "get_refunds_list"}) | {payments_tool, refunds_tool}
+            return SimpleNamespace(tools=[SimpleNamespace(name=name) for name in names])
 
         async def call_tool(self, name, arguments):
             calls.append((name, arguments))
             if name in {"create_invoice", "get_invoice"}:
                 result = invoice
-            elif name == "get_payments_list":
-                result = {"items": [payment]} if "next_cursor" in arguments else {
+            elif name == payments_tool:
+                result = {"items": [payment]} if cursor in arguments else {
                     "items": [{**payment, "id": "other", "status": "waiting_for_capture", "description": "Other"}],
                     "next_cursor": "page-2",
                 }
-            elif name == "get_refunds_list":
+            elif name == refunds_tool:
                 result = {"items": [refund]}
             else:
                 assert name == "get_refund"
@@ -157,7 +166,7 @@ def test_invoice_cart_and_read_only_mcp_tools(monkeypatch):
         yield ToolSession()
 
     monkeypatch.setattr(gateway.YooKassa, "session", session)
-    provider = gateway.YooKassa("fixture-test-token")
+    provider = gateway.YooKassa("fixture-test-token", profile=profile)
     assert provider.tools() == set(gateway.YOO_TOOLS)
     snapshot = {"payable_kopecks": 159_000, "balance_kopecks": 371_000}
     assert provider.create_invoice(snapshot, "attempt-1", "order-12345", 1000).confirmation_url == invoice["url"]
@@ -168,9 +177,9 @@ def test_invoice_cart_and_read_only_mcp_tools(monkeypatch):
     assert provider.get_invoice("invoice-1").id == "invoice-1"
     assert provider.find_payment(1000, "attempt-1", 159_000) == "payment-found"
     assert calls[2][1]["created_at_gte"] == gateway.utc_iso(880)
-    assert calls[3][1]["next_cursor"] == "page-2"
+    assert calls[3][1][cursor] == "page-2"
     assert provider.list_refunds("payment-found")[0].id == provider.get_refund("refund-found").id
     assert calls[4:] == [
-        ("get_refunds_list", {"payment_id": "payment-found", "limit": 100}),
+        (refunds_tool, {"payment_id": "payment-found", "limit": 100}),
         ("get_refund", {"id": "refund-found"}),
     ]

@@ -13,7 +13,9 @@
     break-inside: avoid;
   }
   .slide + .slide { break-before: page }
-  .cover { background: #103744; color: #fff; justify-content: center }
+  .cover { position: relative; background: #103744; color: #fff; justify-content: center }
+  .cover img { position: absolute; inset: 0 0 0 auto; width: 44%; height: 100%; object-fit: cover }
+  .cover h1, .cover p { max-width: 54% }
   .cover p { color: #d7f1ee }
   h1, h2, h3, p { margin: 0 }
   h1 { font-size: 102px; line-height: .99; letter-spacing: -.06em; max-width: 850px }
@@ -30,71 +32,63 @@
   .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 32px }
   .flow section { border-top: 4px solid #008578; padding-top: 16px }
   .flow p { font-size: 24px }
-  .checks { list-style: none; display: grid; gap: 12px; margin: 17px 0 0; padding: 0 }
-  .checks li { padding: 12px 0; border-bottom: 1px solid #b6cecf }
   .metrics { margin-top: 0 }
   .metrics .amount { font-size: 58px }
-  .measure { display: grid; grid-template-columns: 180px 1fr 125px; align-items: center; gap: 16px; font-size: 22px }
-  .bar { display: block; height: 12px; border-radius: 6px; background: #008578 }
-  .bar-short { width: 33.3% }
+  .closing-links { display: flex; flex-wrap: wrap; gap: 32px }
   a { color: #00594e }
   @media print { body { background: #fff } .slide { margin: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact } }
 </style>
 <main>
   <article class="slide cover">
-    <p class="context">Хакатон ЮKassa · Трек «Интегратор»</p>
+    <img src="../app/static/coffee-breakfast.webp" alt="Кофе и выпечка">
+    <p class="context">Хакатон ЮKassa, трек «Интегратор»</p>
     <h1>Заказ из<br>переписки</h1>
-    <p class="lead">Агент собирает заказ из сообщений. Сервер считает стоимость по прайсу продавца и подтверждает оплату через MCP ЮKassa.</p>
+    <p class="lead">Покупатель пишет в чат и получает заказ, который можно уточнить и оплатить.</p>
   </article>
   <article class="slide">
-    <h2>Когда покупатель меняет заказ</h2>
-    <p>Кофейня уже получила заказ на 20 завтраков, из которых пять вегетарианские.</p>
+    <h2>Одна фраза меняет заказ</h2>
+    <p>Кофейни, кейтеринги и клининг принимают заказы в переписке. После каждой правки сотруднику приходится пересчитывать сумму.</p>
     <p class="quote">«Замените два обычных завтрака на вегетарианские»</p>
     <div class="columns">
       <section><h3>До правки</h3><p class="amount">7 250 ₽</p><p>15 обычных + 5 вегетарианских</p></section>
       <section><h3>После правки</h3><p class="amount">7 350 ₽</p><p>13 обычных + 7 вегетарианских</p></section>
     </div>
-    <p class="note">Суммы проверены на демонстрационном прайсе.</p>
+    <p class="note">Покупатель видит новую цену до оплаты. Продавцу не приходится переносить правку из чата вручную.</p>
   </article>
   <article class="slide">
-    <h2>Подключение второго бизнеса</h2>
+    <h2>Как подключается второй бизнес</h2>
     <div class="columns">
       <section><h3>Кофейня</h3><p>Цена за штуку. Покупатель правит состав набора и оплачивает весь заказ.</p></section>
       <section><h3>Клининг</h3><p>Тариф по площади и цена допуслуги. Предоплата 30% от 5&nbsp;300&nbsp;₽ составляет <strong>1&nbsp;590&nbsp;₽</strong>.</p></section>
     </div>
-    <p class="lead">Владелец загружает CSV, задаёт предоплату и подключает собственный тестовый MCP-токен.</p>
+    <p class="lead">Владелец создаёт магазин, загружает прайс в CSV и задаёт правила предоплаты. Затем подключает свой магазин ЮKassa через MCP.</p>
     <p class="note">Прайс с диапазонами площади виден на витрине. После аванса остаток оплачивается из той же карточки.</p>
   </article>
   <article class="slide">
-    <h2>Как заказ становится оплаченным</h2>
+    <h2>Как ЮKassa подтверждает оплату</h2>
     <div class="flow">
-      <section><h3>Сообщение</h3><p>Готовая языковая модель извлекает позиции и уточняет недостающие сведения.</p></section>
+      <section><h3>Сообщение</h3><p>Языковая модель различает добавление и замену в текущем заказе. Если деталей мало, задаёт вопрос.</p></section>
       <section><h3>Согласие</h3><p>Сервер рассчитывает сумму по прайсу и фиксирует подтверждённую покупателем версию.</p></section>
-      <section><h3>Платёж</h3><p>Сервер вызывает <code>create_payment</code>, затем сверяет результат через <code>get_payment</code>.</p></section>
+      <section><h3>Платёж</h3><p><code>create_payment</code> возвращает ссылку для покупателя. <code>get_payment</code> подтверждает результат в ЮKassa.</p></section>
     </div>
     <p class="note">При потере ответа приложение блокирует повторную оплату до сверки в кабинете продавца.</p>
   </article>
   <article class="slide">
-    <h2>Заказ остаётся в работе</h2>
-    <ul class="checks">
-      <li><strong>Покупатель.</strong> Входит на другом устройстве, продолжает оплату и скачивает доступные документы.</li>
-      <li><strong>Продавец.</strong> Отвечает на нестандартный заказ и проверяет платёж прямо из карточки.</li>
-      <li><strong>Сервер.</strong> Сверяет ожидающие платежи в фоне и проверяет возвраты перед исполнением.</li>
-    </ul>
-    <p class="note">Для оплаты по долям и доставки документов у магазина отдельные настройки.</p>
+    <h2>Что происходит при сбое</h2>
+    <div class="columns">
+      <section><h3>Цена изменилась перед оплатой</h3><p>Покупатель видит новый итог и подтверждает его. Сумма старой карточки не уходит в ЮKassa.</p></section>
+      <section><h3>ЮKassa не успела ответить</h3><p>Повторная оплата блокируется до сверки. Продавец может найти попытку по метке заказа и проверить её сумму и статус.</p></section>
+    </div>
+    <p class="note">Если запроса покупателя нет в прайсе, агент уточняет детали или передаёт заказ продавцу.</p>
   </article>
   <article class="slide">
-    <h2>Что подтвердили на двух витринах</h2>
+    <h2>Что проверили на двух витринах</h2>
     <div class="columns metrics">
-      <section><p class="amount">60 из 60</p><p>контрольных прогонов расчёта и переписки</p></section>
-      <section><p class="amount">200 из 200</p><p>заказов завершены в нагрузочной симуляции</p></section>
+      <section><p class="amount">60 из 60</p><p>контрольных прогонов совпали с ожидаемым результатом. Проверили шесть сценариев по десять раз.</p></section>
+      <section><p class="amount">200 из 200</p><p>заказов кофейни завершились в отдельном нагрузочном тесте с имитацией оплаты.</p></section>
     </div>
-    <div>
-      <h3>p95 полного оформления в симуляции</h3>
-      <div class="measure"><span>8 клиентов</span><span class="bar bar-short" aria-hidden="true"></span><strong>2,35 с</strong></div>
-      <div class="measure"><span>24 клиента</span><span class="bar" aria-hidden="true"></span><strong>7,05 с</strong></div>
-    </div>
-    <p class="note">Открытые проверки — тестовый платёж с внешней моделью и замер работы сотрудника. <a href="https://github.com/LaimOr127/hacaton_ykassa">Код и методика</a></p>
+    <p class="note">Суммы и нагрузка проверены в симуляции. Конкурсный MCP ответил на запрос списка инструментов. Для сквозного теста оплаты требуется настройка тестового магазина.</p>
+    <nav class="closing-links"><a href="https://github.com/LaimOr127/hacaton_ykassa">Репозиторий</a><a href="https://github.com/LaimOr127/hacaton_ykassa/blob/main/docs/demo.md">Методика проверки</a></nav>
   </article>
 </main>
 </html>

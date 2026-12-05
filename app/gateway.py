@@ -67,6 +67,11 @@ class MCPPage[Item: BaseModel](BaseModel):
 
 
 INVOICE_LIFETIME = 24 * 3600
+MCP_URLS = {
+    "standard": "https://mcp.yookassa.ru",
+    "hackathon": "https://mcp.yookassa.ru/hackathon",
+}
+HACKATHON_TOOL_NAMES = {"get_payments_list": "get_payments", "get_refunds_list": "get_refunds"}
 YOO_TOOLS = {
     "create_payment": "Создание платежа", "get_payment": "Проверка платежа",
     "get_payments_list": "Поиск платежей", "get_refunds_list": "Список возвратов",
@@ -173,8 +178,11 @@ class McpPool:
 
 class YooKassa:
     pool = None
-    def __init__(self, token: str):
+    def __init__(self, token: str, *, profile: str = "standard"):
         self.token = token
+        self.url = MCP_URLS[profile]
+        self.tool_names = HACKATHON_TOOL_NAMES if profile == "hackathon" else {}
+        self.cursor_parameter = "cursor" if profile == "hackathon" else "next_cursor"
 
     @asynccontextmanager
     async def session(self):
@@ -182,9 +190,10 @@ class YooKassa:
             async with AsyncExitStack() as stack:
                 client = self.pool.client if self.pool else await stack.enter_async_context(httpx.AsyncClient(
                     headers={"Authorization": f"Bearer {self.token}"}, timeout=10, follow_redirects=False,
+                    trust_env=False,
                 ))
                 read, write, _ = await stack.enter_async_context(
-                    streamable_http_client("https://mcp.yookassa.ru", http_client=client),
+                    streamable_http_client(self.url, http_client=client),
                 )
                 session = await stack.enter_async_context(ClientSession(read, write))
                 await session.initialize()
@@ -204,7 +213,8 @@ class YooKassa:
         async def available():
             async with self.session() as session:
                 listed = await session.list_tools()
-                return {tool.name for tool in listed.tools}
+                local_names = {remote: local for local, remote in self.tool_names.items()}
+                return {local_names.get(tool.name, tool.name) for tool in listed.tools}
         return self.run(available)
 
     def check(self) -> bool:
@@ -281,8 +291,8 @@ class YooKassa:
             for _ in range(4):
                 arguments = {**filters, "limit": 100}
                 if cursor:
-                    arguments["next_cursor"] = cursor
-                page = self.parse(await session.call_tool(name, arguments), schema)
+                    arguments[self.cursor_parameter] = cursor
+                page = self.parse(await session.call_tool(self.tool_names.get(name, name), arguments), schema)
                 items.extend(page.items)
                 cursor = page.next_cursor
                 if not cursor:
