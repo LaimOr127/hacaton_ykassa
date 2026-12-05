@@ -216,15 +216,17 @@ def test_merchant_posts_require_scope_and_origin(settings):
         assert "зарезервирован" in rejected.text
 
 
-def test_each_merchant_uses_own_sealed_token(settings, monkeypatch):
+@pytest.mark.parametrize("mcp_profile", ["standard", "hackathon"])
+def test_each_merchant_uses_own_sealed_token(settings, monkeypatch, mcp_profile):
     test_settings = replace(
         settings, mode="live", llm_key="fixture", mcp_token="fixture-token-for-coffee",
-        vault_key=Fernet.generate_key().decode(),
+        vault_key=Fernet.generate_key().decode(), mcp_profile=mcp_profile,
     )
     calls = []
 
     class Gateway:
-        def __init__(self, token):
+        def __init__(self, token, *, profile):
+            assert profile == mcp_profile
             self.token = token
 
         def check(self):
@@ -277,7 +279,8 @@ def test_rotate_payment_token_only_after_verifying_store_payment(settings, monke
     during_verification = None
 
     class Gateway:
-        def __init__(self, token):
+        def __init__(self, token, *, profile):
+            assert profile == "standard"
             self.token = token
 
         def check(self):
@@ -345,7 +348,8 @@ def test_rotate_payment_token_only_after_verifying_store_payment(settings, monke
 
 def test_existing_payments_require_verification_after_removing_environment_token(settings, monkeypatch):
     class Gateway:
-        def __init__(self, token):
+        def __init__(self, token, *, profile):
+            assert profile == "standard"
             self.token = token
 
         def check(self):

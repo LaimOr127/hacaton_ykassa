@@ -147,7 +147,8 @@ def test_recover_revoked_connector_while_payment_is_pending(tmp_path, monkeypatc
     revoked = False
 
     class Connector:
-        def __init__(self, token):
+        def __init__(self, token, *, profile):
+            assert profile == "standard"
             self.token = token
 
         def check(self):

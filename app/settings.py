@@ -43,6 +43,7 @@ class Settings:
 
     privacy_operator: str = ""
     privacy_contact: str = ""
+    mcp_profile: str = "standard"
 
     def __post_init__(self):
         origin = urlsplit(self.origin)
@@ -64,6 +65,8 @@ class Settings:
             raise ValueError("LLM_BASE_URL должен использовать HTTPS")
         if self.mode not in {"simulated", "live"}:
             raise ValueError("APP_MODE должен быть simulated или live")
+        if self.mcp_profile not in {"standard", "hackathon"}:
+            raise ValueError("YOOKASSA_MCP_PROFILE должен быть standard или hackathon")
         if self.access not in {"local", "private"}:
             raise ValueError("APP_ACCESS должен быть local или private")
         if self.access == "private":
@@ -130,6 +133,7 @@ class Settings:
             mode=os.getenv("APP_MODE", "simulated"),
             llm_key=os.getenv("LLM_API_KEY", ""),
             mcp_token=os.getenv("YOOKASSA_MCP_TOKEN", ""),
+            mcp_profile=os.getenv("YOOKASSA_MCP_PROFILE", "standard"),
             llm_url=os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
             llm_model=os.getenv("LLM_MODEL", "gpt-4.1-mini"),
             setup_key=os.getenv("MERCHANT_SETUP_KEY", ""),

@@ -9,6 +9,7 @@ services:
       APP_MODE: ${APP_MODE:-simulated}
       DATABASE_PATH: /data/orders-${APP_MODE:-simulated}.sqlite3
       YOOKASSA_MCP_TOKEN: ${YOOKASSA_MCP_TOKEN:-}
+      YOOKASSA_MCP_PROFILE: ${YOOKASSA_MCP_PROFILE:-standard}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
       LLM_MODEL: ${LLM_MODEL:-gpt-4.1-mini}
